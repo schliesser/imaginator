@@ -83,9 +83,10 @@ ddev exec .Build/bin/phpunit -c Build/phpunit/UnitTests.xml Tests/Unit/UrlBuilde
   across 1×–3× devices and check preload matching, single download, LCP, CLS and served size;
   `priority-dpr-cap.spec.ts` switches `dprCap` through the TYPO3 CLI (`IMAGINATOR_TYPO3_CLI`,
   default `ddev exec .Build/bin/typo3`) and restores it afterwards.
-  `image-download-sweep.spec.ts` loads every demo page at 23 window widths (all breakpoint edges)
-  × 12 DPRs (1–4) with an empty cache and fails if any image file is downloaded that no `<img>`
-  displays, or twice (~10 min).
+  `image-download-sweep.spec.ts` loads every demo page on both sides of every breakpoint and DPR band
+  edge (10 widths × 8 DPRs, 1–4) with an empty cache and fails if any image file is downloaded that no
+  `<img>` displays, or twice. Read-only specs run with 4 workers (`PLAYWRIGHT_WORKERS`); the `dprCap`
+  and backend specs run alone, one at a time (`chromium-serial` project), before the sweep and WebKit.
 
 ### Strict TDD
 

@@ -151,7 +151,7 @@ jobs:
         run: bash Build/Scripts/setup-ci-instance.sh
       - name: Start TYPO3 and warm up
         env:
-          PHP_CLI_SERVER_WORKERS: '4' # serve the page's parallel asset/image requests concurrently
+          PHP_CLI_SERVER_WORKERS: '8' # 4 parallel Playwright workers, each with parallel image requests
         run: |
           php -S 127.0.0.1:8080 -t .Build/public Build/ci/router.php >/tmp/php-server.log 2>&1 &
           for i in $(seq 1 30); do
@@ -219,13 +219,14 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Run Playwright (frontend + backend + imgproxy)
-        # chromium project only: it covers the backend + imgproxy + <picture> specs. The WebKit-only
-        # sizes="auto" polyfill spec runs in the e2e-local job (which installs webkit); --project here
-        # keeps this job from trying to launch a browser it does not install.
+        # chromium projects only: backend + imgproxy + <picture> + priority specs (chromium-serial runs the
+        # dprCap switch and the backend spec alone). The WebKit-only sizes="auto" polyfill spec and the processor-agnostic download
+        # sweep (chromium-sweep) run in the e2e-local job; --project keeps this job from launching a
+        # browser it does not install and from re-running the sweep.
         env:
           IMAGINATOR_BASE_URL: https://imaginator.ddev.site
           PLAYWRIGHT_CHANNEL: chromium
-        run: npx playwright test --project=chromium
+        run: npx playwright test --project=chromium --project=chromium-serial
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

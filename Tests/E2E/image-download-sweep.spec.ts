@@ -1,21 +1,20 @@
 import { Browser, expect, Page, test } from '@playwright/test';
 
 /**
- * No image is ever downloaded in more than one version (issue #19): for every demo page, a dense set
- * of window widths (every breakpoint edge plus common device widths) and device pixel ratios from 1
- * to 4, a fresh load (new browser context = empty cache) must only download image files that some
+ * No image is ever downloaded in more than one version (issue #19): for every demo page, every
+ * window width and device pixel ratio where the selection can change (breakpoint and DPR band edges, 1x
+ * to 4x), a fresh load (new browser context = empty cache) must only download image files that some
  * <img> actually displays, and none twice. Covers preloads, <picture> sources and lazy images alike
  * (the page is scrolled to the bottom so every lazy image loads). Chromium.
  */
 
 const PAGES = ['/', '/priority/single-ratio', '/priority/fixed-xs-sm-md', '/priority/mixed', '/priority/ratio-map'];
-const DPRS = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.625, 2.75, 3, 3.5, 4];
-// Breakpoint edges of the demo set (xs:0, sm:576, md:768, lg:992, xl:1200) on both sides, plus
-// common device widths from small phones to 1440p desktops.
-const WIDTHS = [
-  320, 360, 390, 412, 480, 575, 576, 640, 744, 767, 768, 820, 991, 992, 1024, 1199, 1200, 1280, 1366, 1440, 1600, 1920,
-  2560,
-];
+// Download behaviour only changes where a DPR band or a scaled-sizes band starts: the band starts
+// (1, 1.5, 2.5), a value inside each band (2, 2.625, 3), the cap+0.25 sizes scaling (3.5) and the max.
+const DPRS = [1, 1.5, 2, 2.5, 2.625, 3, 3.5, 4];
+// ...and where a breakpoint starts: both sides of every edge of the demo set (xs:0, sm:576, md:768,
+// lg:992, xl:1200) plus the extremes. In between, only the picked rung changes, never the count.
+const WIDTHS = [320, 575, 576, 767, 768, 991, 992, 1199, 1200, 2560];
 
 interface Waste {
   width: number;
@@ -35,14 +34,14 @@ async function loadAndCheck(browser: Browser, path: string, width: number, dpr: 
     }
   });
   await page.goto(path, { waitUntil: 'load' });
-  // Scroll through the page so every lazy image is requested, then wait for all of them.
+  // Bring every image into view in turn so each lazy one is requested, and wait for it to load.
+  // decode() never settles for a lazy image that was not requested, so each wait is bounded.
   const displayed = await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight / 2) {
-      window.scrollTo(0, y);
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    }
     const images = Array.from(document.images);
-    await Promise.all(images.map((img) => img.decode().catch(() => undefined)));
+    for (const img of images) {
+      img.scrollIntoView({ block: 'center' });
+      await Promise.race([img.decode().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 10_000))]);
+    }
     return images.map((img) => img.currentSrc).filter((src) => src !== '');
   });
   await context.close();
