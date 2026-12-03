@@ -91,6 +91,15 @@ Settings
     derivative and stored in the ``imaginator_lqip`` cache (file backend,
     ``system`` group), so page renders never decode the original image.
 
+    *   Images with transparent pixels get no placeholder, since it would shine
+        through them. This includes small transparent areas such as rounded
+        screenshot corners.
+    *   The derivative is made by TYPO3's image processing, so every format the
+        configured processor can read (e.g. TIFF) gets a placeholder.
+    *   With image processing disabled (e.g. pure imgproxy setups), originals are
+        decoded directly, but only up to ~16.8 megapixels. Larger images get no
+        placeholder.
+
 ..  confval:: excludeExtensions
     :name: conf-excludeextensions
     :type: string
