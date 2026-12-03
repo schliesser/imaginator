@@ -30,14 +30,18 @@ final class PlaceholderRasterTest extends FunctionalTestCase
 
     private function fixtureFile(string $name): File
     {
+        GeneralUtility::mkdir_deep($this->instancePath . '/fileadmin/');
+        copy(__DIR__ . '/../Fixtures/Images/' . $name, $this->instancePath . '/fileadmin/' . $name);
+
+        return $this->indexedFile($name);
+    }
+
+    private function indexedFile(string $name): File
+    {
         $storageRepository = GeneralUtility::makeInstance(StorageRepository::class);
         $storageUid = $storageRepository->createLocalStorage('Fixtures', 'fileadmin/', 'relative', '', true);
         $storage = $storageRepository->findByUid($storageUid);
         self::assertInstanceOf(ResourceStorage::class, $storage);
-
-        $targetDir = $this->instancePath . '/fileadmin/';
-        GeneralUtility::mkdir_deep($targetDir);
-        copy(__DIR__ . '/../Fixtures/Images/' . $name, $targetDir . $name);
 
         $file = $storage->getFile($name);
         self::assertInstanceOf(File::class, $file);
@@ -65,8 +69,9 @@ final class PlaceholderRasterTest extends FunctionalTestCase
             ->select(['width', 'height'], 'sys_file_processedfile', ['original' => $original->getUid()])
             ->fetchAssociative();
         self::assertIsArray($row, 'expected a processed derivative for the placeholder');
-        self::assertLessThanOrEqual(100, (int) $row['width']);
-        self::assertLessThanOrEqual(100, (int) $row['height']);
+        // The 400 px detection derivative, not the 4000 px original.
+        self::assertLessThanOrEqual(400, (int) $row['width']);
+        self::assertLessThanOrEqual(400, (int) $row['height']);
     }
 
     public function testLoadsFormatsGdCannotDecodeNatively(): void
@@ -78,13 +83,61 @@ final class PlaceholderRasterTest extends FunctionalTestCase
         self::assertInstanceOf(\GdImage::class, $image);
     }
 
-    public function testKeepsTransparencyOfTheSource(): void
+    public function testReturnsNullForTransparentSource(): void
     {
-        $image = GeneralUtility::makeInstance(PlaceholderRaster::class)
-            ->load($this->fixtureFile('transparent.png'));
+        // A placeholder painted behind the image would shine through its transparent pixels.
+        self::assertNull(
+            GeneralUtility::makeInstance(PlaceholderRaster::class)->load($this->fixtureFile('transparent.png'))
+        );
+    }
+
+    public function testDetectsSmallTransparentCornersOfALargeSource(): void
+    {
+        // Rounded screenshot corners: a few transparent pixels per corner on a 4000 px source would
+        // average away in a 100 px derivative; detection must still see them.
+        $file = $this->generatedPng('rounded-corners.png', 4000, 3000, cornerRadius: 8);
+
+        self::assertNull(GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file));
+    }
+
+    public function testLoadsLargeOpaqueSourceWithAlphaChannel(): void
+    {
+        // An RGBA PNG whose pixels are all opaque is not transparent (no false positive).
+        $file = $this->generatedPng('opaque-rgba.png', 4000, 3000, cornerRadius: 0);
+
+        $image = GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file);
 
         self::assertInstanceOf(\GdImage::class, $image);
-        $alpha = (imagecolorat($image, 0, 0) >> 24) & 0x7F;
-        self::assertGreaterThan(16, $alpha);
+        self::assertSame(100, imagesx($image));
+    }
+
+    /**
+     * A solid RGBA PNG; with a radius > 0 its four corners are cut out transparently.
+     *
+     * @param positive-int $width
+     * @param positive-int $height
+     */
+    private function generatedPng(string $name, int $width, int $height, int $cornerRadius): File
+    {
+        $image = imagecreatetruecolor($width, $height);
+        self::assertInstanceOf(\GdImage::class, $image);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefilledrectangle($image, 0, 0, $width - 1, $height - 1, (int) imagecolorallocatealpha($image, 51, 102, 170, 0));
+        $transparent = (int) imagecolorallocatealpha($image, 0, 0, 0, 127);
+        for ($y = 0; $y < $cornerRadius; $y++) {
+            for ($x = 0; $x < $cornerRadius; $x++) {
+                if (($cornerRadius - $x - 0.5) ** 2 + ($cornerRadius - $y - 0.5) ** 2 <= $cornerRadius ** 2) {
+                    continue;
+                }
+                foreach ([[$x, $y], [$width - 1 - $x, $y], [$x, $height - 1 - $y], [$width - 1 - $x, $height - 1 - $y]] as [$px, $py]) {
+                    imagesetpixel($image, $px, $py, $transparent);
+                }
+            }
+        }
+        GeneralUtility::mkdir_deep($this->instancePath . '/fileadmin/');
+        imagepng($image, $this->instancePath . '/fileadmin/' . $name, 9);
+
+        return $this->indexedFile($name);
     }
 }

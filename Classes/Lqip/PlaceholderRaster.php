@@ -9,13 +9,18 @@ use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 
 /**
- * Loads the small (≤100 px) GD raster the placeholder generators work on.
+ * Loads the small (≤100 px) GD raster the placeholder generators work on — or null when the source
+ * gets no placeholder (undecodable, or transparent: a placeholder behind it would shine through).
  *
- * The raster is decoded from a tiny PNG derivative produced by TYPO3's own image processing, never
+ * The raster is decoded from a small PNG derivative produced by TYPO3's own image processing, never
  * from the full-size original: a 24 MP JPEG costs ~100 ms and ~100 MB to decode in GD, while the
  * placeholder only needs 100×100 pixels. The derivative also makes every format the configured
  * processor understands (TIFF, HEIC, …) usable, and keeps the processor's own resource limits in
- * charge of the expensive part. PNG preserves alpha, so transparency detection keeps working.
+ * charge of the expensive part. PNG preserves alpha for the transparency check.
+ *
+ * The derivative is 400 px, not 100 px, because downscaling averages alpha: rounded screenshot
+ * corners of a 4000 px source vanish completely in a 100 px derivative, but remain visible as slight
+ * transparency at 400 px, where every pixel is scanned. Only then is the raster scaled to 100 px.
  *
  * Without a working processor (e.g. pixels are offloaded to imgproxy and GFX processing is off),
  * the original is decoded directly — but only within a pixel budget, so an oversized or
@@ -24,6 +29,9 @@ use TYPO3\CMS\Core\Resource\ProcessedFile;
 final class PlaceholderRaster
 {
     public const MAX_DIMENSION = 100;
+
+    /** Size of the derivative the transparency check runs on (see class doc). */
+    private const DETECTION_DIMENSION = 400;
 
     /** ~16.8 MP, i.e. ~64 MB of GD true-color memory for a direct decode of the original. */
     private const MAX_DIRECT_DECODE_PIXELS = 4096 * 4096;
@@ -38,9 +46,8 @@ final class PlaceholderRaster
         if ($image === false) {
             return null;
         }
-        // Palette images carry alpha per index; promote to true color so imagecolorat() exposes it.
-        if (!imageistruecolor($image)) {
-            imagepalettetotruecolor($image);
+        if ($this->isTransparent($image)) {
+            return null;
         }
 
         return $this->downscale($image);
@@ -52,8 +59,8 @@ final class PlaceholderRaster
             return null;
         }
         $processed = $file->process(ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, [
-            'maxWidth' => self::MAX_DIMENSION,
-            'maxHeight' => self::MAX_DIMENSION,
+            'maxWidth' => self::DETECTION_DIMENSION,
+            'maxHeight' => self::DETECTION_DIMENSION,
             'fileExtension' => 'png',
         ]);
         // Processing disabled/failed, or the original is already small enough to be used as-is.
@@ -79,6 +86,17 @@ final class PlaceholderRaster
         }
 
         return $contents;
+    }
+
+    /**
+     * Rasters up to the detection size (the derivative, or a small original) are scanned exhaustively.
+     * A large original decoded directly (no processor) is too big for that and gets the sampled scan.
+     */
+    private function isTransparent(\GdImage $image): bool
+    {
+        return max(imagesx($image), imagesy($image)) <= self::DETECTION_DIMENSION
+            ? ImageTransparency::isPresentInDownscaled($image)
+            : ImageTransparency::isPresent($image);
     }
 
     /** Scale the longest edge down to MAX_DIMENSION (ThumbHash rejects anything larger). */

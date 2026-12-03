@@ -23,10 +23,6 @@ final class ThumbHashGenerator implements LqipGeneratorInterface
         if ($image === null) {
             return null;
         }
-        // A blurred preview behind a transparent image would shine through its transparent pixels.
-        if (ImageTransparency::isPresent($image)) {
-            return null;
-        }
         $width = imagesx($image);
         $height = imagesy($image);
         $rgba = [];
