@@ -43,10 +43,4 @@ final readonly class BreakpointRatio
             );
         }
     }
-
-    /** A `>1x` variant: its media carries a `min-resolution` clause. */
-    public function isResolutionGated(): bool
-    {
-        return $this->dpr > 1;
-    }
 }

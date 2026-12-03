@@ -48,13 +48,5 @@ final class BreakpointRatioTest extends TestCase
         self::assertNull($bp->maxWidth);
         self::assertSame(1, $bp->dpr);
         self::assertSame(0, $bp->maxDpr);
-        self::assertFalse($bp->isResolutionGated());
-    }
-
-    public function testDprAboveOneIsResolutionGated(): void
-    {
-        $bp = new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, dpr: 2);
-
-        self::assertTrue($bp->isResolutionGated());
     }
 }

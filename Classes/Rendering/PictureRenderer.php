@@ -26,6 +26,10 @@ final readonly class PictureRenderer
      * `<link rel="preload">` tags for the `<head>` so a priority/LCP image is discoverable before
      * the body is parsed. Returns an empty list for non-priority images.
      *
+     * Unlike `<source>`s (first match wins) every preload whose media matches is fetched, so each
+     * link's media is the tier's *exclusive* range — viewport bounded above by the next breakpoint,
+     * resolution bounded above by the next DPR band — and exactly one link matches any device.
+     *
      * @return string[]
      */
     public function preloadLinks(ImageRenderRequest $request, ImageProcessorInterface $processor): array
@@ -33,31 +37,49 @@ final readonly class PictureRenderer
         if (!$request->priority) {
             return [];
         }
-        $format = $request->format;
-        // When the tier set is resolution-gated, the media-null base is the <img> (preload-scanned
-        // anyway), so a media-null preload for it would just duplicate that fetch.
-        $hasGated = array_filter($request->breakpoints, static fn(BreakpointRatio $b): bool => $b->isResolutionGated()) !== [];
         $links = [];
         foreach ($request->breakpoints as $breakpoint) {
-            if ($hasGated && $breakpoint->media === null) {
-                continue;
-            }
             $rungs = $this->rungs($breakpoint, $request);
             $attrs = [
                 'rel' => 'preload',
                 'as' => 'image',
                 'imagesrcset' => $this->srcset($request, $rungs, $processor),
                 'imagesizes' => '100vw',
-                'type' => 'image/' . $format,
+                'type' => 'image/' . $request->format,
                 'fetchpriority' => 'high',
             ];
-            if ($breakpoint->media !== null) {
-                $attrs['media'] = htmlspecialchars($breakpoint->media, ENT_QUOTES);
+            $media = $this->preloadMedia($breakpoint);
+            if ($media !== null) {
+                $attrs['media'] = htmlspecialchars($media, ENT_QUOTES);
             }
             $links[] = '<link' . $this->attrs($attrs) . '>';
         }
 
         return $links;
+    }
+
+    /**
+     * Mutually exclusive media for a tier's preload: `[min-width] [max-width] [min-res] [max-res]`.
+     * Upper bounds use the `.98px` / `.49dppx` form (range syntax is unsupported in older Safari).
+     * Null when the tier is unbounded (a single-tier image).
+     */
+    private function preloadMedia(BreakpointRatio $breakpoint): ?string
+    {
+        $clauses = [];
+        if ($breakpoint->minWidth > 0) {
+            $clauses[] = '(min-width:' . $breakpoint->minWidth . 'px)';
+        }
+        if ($breakpoint->maxWidth !== null) {
+            $clauses[] = '(max-width:' . ($breakpoint->maxWidth - 1) . '.98px)';
+        }
+        if ($breakpoint->dpr > 1) {
+            $clauses[] = '(min-resolution:' . ($breakpoint->dpr - 1) . '.5dppx)';
+        }
+        if ($breakpoint->maxDpr > 0) {
+            $clauses[] = '(max-resolution:' . $breakpoint->maxDpr . '.49dppx)';
+        }
+
+        return $clauses === [] ? null : implode(' and ', $clauses);
     }
 
     /**

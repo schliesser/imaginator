@@ -136,7 +136,11 @@ Set :html:`priority="1"` on the above-the-fold (LCP) image. Imaginator then:
 *   renders an explicit :html:`sizes="100vw"` instead of :html:`sizes="auto"`;
 *   adds a :html:`<link rel="preload" as="image" imagesrcset="…"
     imagesizes="100vw" fetchpriority="high">` to the :html:`<head>`, so the
-    request is discoverable in the initial document.
+    request is discoverable in the initial document. With breakpoint or DPR
+    tiers each tier gets its own preload whose ``media`` is the tier's
+    *exclusive* range (``max-width:….98px`` below the next breakpoint,
+    ``max-resolution:….49dppx`` below the next DPR band), so exactly one
+    preload matches any device.
 
 This satisfies Lighthouse's *LCP request is discoverable*, *not lazily loaded*
 and *fetchpriority should be applied* audits.

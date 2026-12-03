@@ -99,7 +99,10 @@ Set `priority="1"` on the above-the-fold (LCP) image. Imaginator then:
 
 Only the most-preferred format is preloaded (gated by `type`, so other browsers don't
 double-download), and its `imagesrcset`/`imagesizes` mirror the rendered tier exactly so the
-browser reuses the preload. This satisfies Lighthouse's "LCP request is discoverable",
+browser reuses the preload. With breakpoint or DPR tiers each tier gets its own preload whose
+`media` is the tier's *exclusive* range (bounded above by the next breakpoint via
+`max-width:….98px` and by the next DPR band via `max-resolution:….49dppx`), so exactly one
+preload matches any device — unlike `<source>`s, every matching preload would be fetched. This satisfies Lighthouse's "LCP request is discoverable",
 "not lazily loaded" and "fetchpriority should be applied" audits. Use it on **one** image per page.
 
 ### `sizes="auto"` and the Safari polyfill
