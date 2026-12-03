@@ -14,14 +14,14 @@ final class DprTierExpanderTest extends TestCase
     public function testRatioTiersPassThroughUnchanged(): void
     {
         $tiers = [
-            new BreakpointRatio(new AspectRatio(16, 9), '(min-width:992px)'),
-            new BreakpointRatio(new AspectRatio(4, 3)),
+            new BreakpointRatio(new AspectRatio(16, 9), '(min-width:992px)', minWidth: 992),
+            new BreakpointRatio(new AspectRatio(4, 3), maxWidth: 992),
         ];
 
         self::assertEquals($tiers, (new DprTierExpander())->expand($tiers, 3));
     }
 
-    public function testFixedHeightTierExpandsToResolutionVariantsMostRestrictiveFirst(): void
+    public function testFixedHeightTierExpandsToDprBandsMostRestrictiveFirst(): void
     {
         $result = (new DprTierExpander())->expand(
             [new BreakpointRatio(media: null, fixedHeight: 600)],
@@ -30,26 +30,36 @@ final class DprTierExpanderTest extends TestCase
 
         self::assertEquals(
             [
-                new BreakpointRatio(media: '(min-resolution:2.5dppx)', fixedHeight: 1800, resolutionGated: true),
-                new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, resolutionGated: true),
-                new BreakpointRatio(media: null, fixedHeight: 600),
+                // Top band: open-ended above (maxDpr 0) — every density >= 2.5 lands here.
+                new BreakpointRatio(media: '(min-resolution:2.5dppx)', fixedHeight: 1800, dpr: 3),
+                // Middle band: a higher band exists, so it ends below 2.5dppx (maxDpr 2).
+                new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, dpr: 2, maxDpr: 2),
+                // 1x base: only reached below 1.5dppx (maxDpr 1).
+                new BreakpointRatio(media: null, fixedHeight: 600, maxDpr: 1),
             ],
             $result,
         );
     }
 
-    public function testCombinesResolutionWithExistingMinWidthMedia(): void
+    public function testCombinesResolutionWithExistingMinWidthMediaAndKeepsViewportBounds(): void
     {
         $result = (new DprTierExpander())->expand(
-            [new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600)],
+            [new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600, minWidth: 992, maxWidth: 1200)],
             2,
         );
 
         self::assertEquals(
             [
                 // floor = 992 * 1.5 = 1488: rungs below this can never be selected at min-width 992 / 1.5dppx.
-                new BreakpointRatio(media: '(min-width:992px) and (min-resolution:1.5dppx)', fixedHeight: 1200, resolutionGated: true, minRenderWidth: 1488),
-                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600),
+                new BreakpointRatio(
+                    media: '(min-width:992px) and (min-resolution:1.5dppx)',
+                    fixedHeight: 1200,
+                    minRenderWidth: 1488,
+                    minWidth: 992,
+                    maxWidth: 1200,
+                    dpr: 2,
+                ),
+                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600, minWidth: 992, maxWidth: 1200, maxDpr: 1),
             ],
             $result,
         );
@@ -58,7 +68,7 @@ final class DprTierExpanderTest extends TestCase
     public function testGatedTiersCarryMinRenderWidthFloorPerDprStep(): void
     {
         $result = (new DprTierExpander())->expand(
-            [new BreakpointRatio(media: '(min-width:960px)', fixedHeight: 640)],
+            [new BreakpointRatio(media: '(min-width:960px)', fixedHeight: 640, minWidth: 960)],
             3,
         );
 
@@ -111,7 +121,7 @@ final class DprTierExpanderTest extends TestCase
         // A real min-width gate (992) is larger than the assumed 320 viewport, so it wins — the
         // priority floor never weakens an explicit breakpoint gate.
         $result = (new DprTierExpander())->expand(
-            [new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600)],
+            [new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600, minWidth: 992)],
             3,
             true,
         );
@@ -134,17 +144,17 @@ final class DprTierExpanderTest extends TestCase
         // {xs: "16:9", lg: "600px"} after resolver -> [lg fixed, xs ratio]; only the fixed tier expands.
         $result = (new DprTierExpander())->expand(
             [
-                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600),
-                new BreakpointRatio(new AspectRatio(16, 9)),
+                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600, minWidth: 992),
+                new BreakpointRatio(new AspectRatio(16, 9), maxWidth: 992),
             ],
             2,
         );
 
         self::assertEquals(
             [
-                new BreakpointRatio(media: '(min-width:992px) and (min-resolution:1.5dppx)', fixedHeight: 1200, resolutionGated: true, minRenderWidth: 1488),
-                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600),
-                new BreakpointRatio(new AspectRatio(16, 9)),
+                new BreakpointRatio(media: '(min-width:992px) and (min-resolution:1.5dppx)', fixedHeight: 1200, minRenderWidth: 1488, minWidth: 992, dpr: 2),
+                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600, minWidth: 992, maxDpr: 1),
+                new BreakpointRatio(new AspectRatio(16, 9), maxWidth: 992),
             ],
             $result,
         );

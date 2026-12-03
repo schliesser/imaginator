@@ -29,8 +29,8 @@ final class RatioMapResolverTest extends TestCase
 
         self::assertEquals(
             [
-                new BreakpointRatio(new AspectRatio(16, 9), '(min-width:992px)'),
-                new BreakpointRatio(new AspectRatio(1, 1), null),
+                new BreakpointRatio(new AspectRatio(16, 9), '(min-width:992px)', minWidth: 992),
+                new BreakpointRatio(new AspectRatio(1, 1), null, maxWidth: 992),
             ],
             $result,
         );
@@ -41,7 +41,7 @@ final class RatioMapResolverTest extends TestCase
         $result = (new RatioMapResolver())->fromJson('{"md":"4:3"}', $this->breakpoints());
 
         self::assertEquals(
-            [new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)')],
+            [new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)', minWidth: 768)],
             $result,
         );
     }
@@ -51,7 +51,7 @@ final class RatioMapResolverTest extends TestCase
         $result = (new RatioMapResolver())->fromJson('{"xs":"auto","md":"4:3"}', $this->breakpoints());
 
         self::assertEquals(
-            [new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)')],
+            [new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)', minWidth: 768)],
             $result,
         );
     }
@@ -87,8 +87,8 @@ final class RatioMapResolverTest extends TestCase
 
         self::assertEquals(
             [
-                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600),
-                new BreakpointRatio(new AspectRatio(16, 9), null),
+                new BreakpointRatio(media: '(min-width:992px)', fixedHeight: 600, minWidth: 992),
+                new BreakpointRatio(new AspectRatio(16, 9), null, maxWidth: 992),
             ],
             $result,
         );
@@ -117,8 +117,8 @@ final class RatioMapResolverTest extends TestCase
 
         self::assertEquals(
             [
-                new BreakpointRatio(new AspectRatio(16, 9), '(min-width:992px)'),
-                new BreakpointRatio(new AspectRatio(1, 1), null),
+                new BreakpointRatio(new AspectRatio(16, 9), '(min-width:992px)', minWidth: 992),
+                new BreakpointRatio(new AspectRatio(1, 1), null, maxWidth: 992),
             ],
             $result,
         );
@@ -130,8 +130,8 @@ final class RatioMapResolverTest extends TestCase
 
         self::assertEquals(
             [
-                new BreakpointRatio(new AspectRatio(21, 9), '(min-width:1400px)'),
-                new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)'),
+                new BreakpointRatio(new AspectRatio(21, 9), '(min-width:1400px)', minWidth: 1400),
+                new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)', minWidth: 768, maxWidth: 1400),
             ],
             $result,
         );
@@ -143,8 +143,8 @@ final class RatioMapResolverTest extends TestCase
 
         self::assertEquals(
             [
-                new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)'),
-                new BreakpointRatio(new AspectRatio(1, 1), null),
+                new BreakpointRatio(new AspectRatio(4, 3), '(min-width:768px)', minWidth: 768),
+                new BreakpointRatio(new AspectRatio(1, 1), null, maxWidth: 768),
             ],
             $result,
         );
@@ -155,7 +155,7 @@ final class RatioMapResolverTest extends TestCase
         $result = (new RatioMapResolver())->fromMap(['xxl' => '16:9', 'md' => 'auto', 'lg' => '4:3'], $this->breakpoints());
 
         self::assertEquals(
-            [new BreakpointRatio(new AspectRatio(4, 3), '(min-width:992px)')],
+            [new BreakpointRatio(new AspectRatio(4, 3), '(min-width:992px)', minWidth: 992)],
             $result,
         );
     }

@@ -71,12 +71,16 @@ final class RatioMapResolver
         // Largest-first; the min-0 tier becomes the base <img> (media null).
         krsort($byMinWidth);
 
+        // Each tier's viewport range ends where the next larger present tier begins (a skipped
+        // breakpoint inherits, exactly as native <picture> source matching does).
         $result = [];
+        $maxWidth = null;
         foreach ($byMinWidth as $minWidth => $spec) {
             $media = $minWidth === 0 ? null : '(min-width:' . $minWidth . 'px)';
             $result[] = $spec instanceof AspectRatio
-                ? new BreakpointRatio($spec, $media)
-                : new BreakpointRatio(media: $media, fixedHeight: $spec);
+                ? new BreakpointRatio($spec, $media, minWidth: $minWidth, maxWidth: $maxWidth)
+                : new BreakpointRatio(media: $media, fixedHeight: $spec, minWidth: $minWidth, maxWidth: $maxWidth);
+            $maxWidth = $minWidth;
         }
 
         return $result;

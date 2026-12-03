@@ -40,11 +40,21 @@ final class BreakpointRatioTest extends TestCase
         new BreakpointRatio(new AspectRatio(16, 9), null, 600);
     }
 
-    public function testResolutionGatedDefaultsFalseAndIsSettable(): void
+    public function testViewportAndDprBandDefaultToUnboundedOneX(): void
     {
-        self::assertFalse((new BreakpointRatio(new AspectRatio(16, 9)))->resolutionGated);
-        self::assertTrue(
-            (new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, resolutionGated: true))->resolutionGated,
-        );
+        $bp = new BreakpointRatio(new AspectRatio(16, 9));
+
+        self::assertSame(0, $bp->minWidth);
+        self::assertNull($bp->maxWidth);
+        self::assertSame(1, $bp->dpr);
+        self::assertSame(0, $bp->maxDpr);
+        self::assertFalse($bp->isResolutionGated());
+    }
+
+    public function testDprAboveOneIsResolutionGated(): void
+    {
+        $bp = new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, dpr: 2);
+
+        self::assertTrue($bp->isResolutionGated());
     }
 }

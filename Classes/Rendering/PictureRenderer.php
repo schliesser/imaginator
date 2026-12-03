@@ -36,7 +36,7 @@ final readonly class PictureRenderer
         $format = $request->format;
         // When the tier set is resolution-gated, the media-null base is the <img> (preload-scanned
         // anyway), so a media-null preload for it would just duplicate that fetch.
-        $hasGated = array_filter($request->breakpoints, static fn(BreakpointRatio $b): bool => $b->resolutionGated) !== [];
+        $hasGated = array_filter($request->breakpoints, static fn(BreakpointRatio $b): bool => $b->isResolutionGated()) !== [];
         $links = [];
         foreach ($request->breakpoints as $breakpoint) {
             if ($hasGated && $breakpoint->media === null) {

@@ -87,7 +87,7 @@ final class PictureRendererPreloadTest extends TestCase
             sourceHeight: 4000,
             cropVariant: 'default',
             breakpoints: [
-                new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, resolutionGated: true),
+                new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, dpr: 2),
                 new BreakpointRatio(media: null, fixedHeight: 600),
             ],
             format: 'avif',
