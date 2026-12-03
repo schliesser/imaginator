@@ -166,8 +166,9 @@ jobs:
         env:
           IMAGINATOR_BASE_URL: http://127.0.0.1:8080
           IMAGINATOR_TYPO3_CLI: .Build/bin/typo3
+          IMAGINATOR_BACKEND: '0' # php -S instance: the backend spec runs in the DDEV (imgproxy) job
           PLAYWRIGHT_CHANNEL: chromium
-        run: npx playwright test frontend-picture.spec.ts sizes-auto-polyfill.spec.ts priority-scenarios.spec.ts priority-dpr-cap.spec.ts image-download-sweep.spec.ts
+        run: npx playwright test
       - if: failure()
         run: cat /tmp/php-server.log || true
       - if: failure()

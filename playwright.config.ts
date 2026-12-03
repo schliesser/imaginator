@@ -5,15 +5,18 @@ import { defineConfig, devices } from '@playwright/test';
  * Build/Scripts/setup-demo-instance.sh), so they are a separate suite from the fast jsdom Vitest tests.
  *
  * Configure via env: IMAGINATOR_BASE_URL, IMAGINATOR_BE_USER, IMAGINATOR_BE_PASS,
- * IMAGINATOR_TYPO3_CLI (priority-dpr-cap), PLAYWRIGHT_CHANNEL, PLAYWRIGHT_WORKERS.
+ * IMAGINATOR_TYPO3_CLI (priority-dpr-cap), IMAGINATOR_BACKEND=0 (no backend login available: skips the
+ * backend spec), PLAYWRIGHT_CHANNEL, PLAYWRIGHT_WORKERS.
  *
  * Projects run in this order (dependencies), because priority-dpr-cap switches the instance-wide
  * dprCap setting and nothing else may render pages meanwhile, and the backend editor spec times out
  * while other workers keep PHP busy processing cold images:
  *   chromium (read-only frontend specs, in parallel) → chromium-serial (dprCap switch + backend, alone,
  *     one at a time) → chromium-sweep + webkit (read-only, in parallel).
- * A failing project skips the projects that depend on it.
+ * A failing project skips the projects that depend on it. Dependencies always run in full: a file
+ * filter on the command line does not narrow them, so select projects instead (--project).
  */
+const backend = process.env.IMAGINATOR_BACKEND !== '0';
 const chrome = { ...devices['Desktop Chrome'], channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome' };
 
 export default defineConfig({
@@ -43,7 +46,7 @@ export default defineConfig({
       // Runs alone, after every read-only chromium spec: priority-dpr-cap switches dprCap through the
       // TYPO3 CLI; aspect-ratios drives the backend editor, which needs an idle PHP pool.
       name: 'chromium-serial',
-      testMatch: [/priority-dpr-cap\.spec\.ts/, /aspect-ratios\.spec\.ts/],
+      testMatch: [/priority-dpr-cap\.spec\.ts/, ...(backend ? [/aspect-ratios\.spec\.ts/] : [])],
       workers: 1,
       dependencies: ['chromium'],
       use: chrome,
