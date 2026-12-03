@@ -1,4 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
+import { servedSize, Size } from './support/hero';
 
 /**
  * Frontend end-to-end tests for the rendered <picture>. They drive a *running* demo frontend (the
@@ -23,7 +24,7 @@ function sectionImg(page: Page, heading: RegExp): Locator {
 
 interface Metrics {
   boxRatio: number;
-  served: { w: number; h: number } | null;
+  served: Size;
   fetchpriority: string | null;
   loading: string | null;
 }
@@ -32,17 +33,14 @@ interface Metrics {
 async function metrics(img: Locator): Promise<Metrics> {
   await img.scrollIntoViewIfNeeded();
   await img.evaluate((el: HTMLImageElement) => el.decode().catch(() => undefined));
-  return img.evaluate((el: HTMLImageElement) => {
-    const cs = el.currentSrc || el.src || '';
-    // imgproxy: rs:fill:W:H/... ; local signed: /{W}x{H}.ext
-    const m = cs.match(/rs:fill:(\d+):(\d+)/) || cs.match(/\/(\d+)x(\d+)\.\w+(?:[?#]|$)/);
-    return {
-      boxRatio: el.clientWidth / el.clientHeight,
-      served: m ? { w: Number(m[1]), h: Number(m[2]) } : null,
-      fetchpriority: el.getAttribute('fetchpriority'),
-      loading: el.getAttribute('loading'),
-    };
-  });
+  const rendered = await img.evaluate((el: HTMLImageElement) => ({
+    boxRatio: el.clientWidth / el.clientHeight,
+    fetchpriority: el.getAttribute('fetchpriority'),
+    loading: el.getAttribute('loading'),
+  }));
+  // Served size from the decoded file, not the URL: a warm instance emits static _processed_/ URLs
+  // that carry no WxH, and imgproxy URLs use rs:fill.
+  return { ...rendered, served: await servedSize(img) };
 }
 
 test.describe('art direction reshapes the box per breakpoint', () => {
@@ -67,8 +65,8 @@ test.describe('art direction reshapes the box per breakpoint', () => {
 });
 
 // A full-bleed hero (aspectRatio="600px") must serve its pinned height *per device pixel ratio*:
-// 1x -> 600, 2x -> 1200, 3x -> 1800. Read the requested rs:fill height, not naturalWidth (which is
-// density-corrected for srcset w-descriptors).
+// 1x -> 600, 2x -> 1200, 3x -> 1800. servedSize() reads the decoded file's real pixels (the <img>'s
+// own naturalWidth is density-corrected for srcset w-descriptors).
 for (const { dpr, height } of [
   { dpr: 1, height: 600 },
   { dpr: 2, height: 1200 },
@@ -83,8 +81,7 @@ for (const { dpr, height } of [
 
       const { served } = await metrics(sectionImg(page, /Full-bleed hero/));
 
-      expect(served).not.toBeNull();
-      expect(served!.h).toBe(height);
+      expect(served.h).toBe(height);
     });
   });
 }
