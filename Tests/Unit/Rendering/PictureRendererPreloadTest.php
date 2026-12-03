@@ -158,8 +158,44 @@ final class PictureRendererPreloadTest extends TestCase
         );
     }
 
+    public function testDprCapScalesImagesizesOnTheOpenEndedBandOnly(): void
+    {
+        // With cap 2 a 3x phone would otherwise pick its width at 3x. The open-ended top band gets
+        // resolution-conditioned sizes (cap / band start) so the effective density stays ~2; the 1x
+        // band can never see such densities and keeps plain 100vw.
+        $tiers = (new DprTierExpander())->expand([new BreakpointRatio(media: null, fixedHeight: 600)], 2, true);
+
+        $links = $this->renderer()->preloadLinks($this->heroRequest($tiers, dprCap: 2), $this->fakeProcessor());
+
+        self::assertSame(
+            [
+                '(min-resolution:3.75dppx) 54vw, (min-resolution:3.25dppx) 62vw,'
+                . ' (min-resolution:2.75dppx) 73vw, (min-resolution:2.25dppx) 89vw, 100vw',
+                '100vw',
+            ],
+            array_map(static fn(string $l): string => preg_match('/ imagesizes="([^"]*)"/', $l, $m) === 1 ? $m[1] : '', $links),
+        );
+    }
+
+    public function testScaledSizesNeverHoldTheDensityBelowTheCap(): void
+    {
+        // Each band's slot is rounded UP (ceil), so at the band start the effective density
+        // (slot% x band start) is never below the cap: a device must not get a softer image than
+        // the cap promises. round() would give 53vw at 3.75dppx / cap 2 = 1.99.
+        foreach ([1, 2, 3] as $cap) {
+            $tiers = (new DprTierExpander())->expand([new BreakpointRatio(new AspectRatio(16, 9))], $cap, true);
+            $link = $this->renderer()->preloadLinks($this->heroRequest($tiers, dprCap: $cap), $this->fakeProcessor())[0];
+            preg_match_all('/\(min-resolution:([\d.]+)dppx\) (\d+)vw/', $link, $bands, PREG_SET_ORDER);
+
+            self::assertNotEmpty($bands, 'cap ' . $cap . ' emits scaled bands');
+            foreach ($bands as [, $bandStart, $percent]) {
+                self::assertGreaterThanOrEqual($cap, (int) $percent / 100 * (float) $bandStart, 'cap ' . $cap . ' at ' . $bandStart . 'dppx');
+            }
+        }
+    }
+
     /** @param BreakpointRatio[] $tiers */
-    private function heroRequest(array $tiers): ImageRenderRequest
+    private function heroRequest(array $tiers, int $dprCap = 0): ImageRenderRequest
     {
         return new ImageRenderRequest(
             isReference: false,
@@ -172,6 +208,7 @@ final class PictureRendererPreloadTest extends TestCase
             quality: 50,
             alt: 'A hero',
             priority: true,
+            dprCap: $dprCap,
         );
     }
 

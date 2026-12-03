@@ -20,6 +20,9 @@ use Schliesser\Imaginator\Ladder\Rung;
  */
 final readonly class PictureRenderer
 {
+    /** Highest density the DPR-capped `sizes` bands cover; denser screens reuse the last band. */
+    private const MAX_SCALED_DPR = 4;
+
     public function __construct(private LadderFactory $ladderFactory) {}
 
     /**
@@ -44,7 +47,7 @@ final readonly class PictureRenderer
                 'rel' => 'preload',
                 'as' => 'image',
                 'imagesrcset' => $this->srcset($request, $rungs, $processor),
-                'imagesizes' => '100vw',
+                'imagesizes' => $this->sizes($request, $breakpoint),
                 'type' => 'image/' . $request->format,
                 'fetchpriority' => 'high',
             ];
@@ -142,7 +145,7 @@ final readonly class PictureRenderer
         return '<source' . $this->attrs([
             'media' => htmlspecialchars((string) $breakpoint->media, ENT_QUOTES),
             'srcset' => $this->srcset($request, $rungs, $processor),
-            'sizes' => $request->priority ? '100vw' : 'auto',
+            'sizes' => $this->sizes($request, $breakpoint),
             'width' => (string) $largest->width,
             'height' => (string) $largest->height,
         ]) . '>';
@@ -156,7 +159,7 @@ final readonly class PictureRenderer
         $attrs = [
             'src' => $processor->buildUrl($this->variant($request, $largest)),
             'srcset' => $this->srcset($request, $rungs, $processor),
-            'sizes' => $request->priority ? '100vw' : 'auto',
+            'sizes' => $this->sizes($request, $breakpoint),
             'width' => (string) $largest->width,
             'height' => (string) $largest->height,
             'alt' => htmlspecialchars($request->alt, ENT_QUOTES),
@@ -177,6 +180,32 @@ final readonly class PictureRenderer
         $attrs['decoding'] = 'async';
 
         return '<img' . $this->attrs($attrs) . '>';
+    }
+
+    /**
+     * `sizes` for a tier, identical for its `<source>`/`<img>` and its preload's `imagesizes` (else
+     * the two pick different files). Lazy images use `auto`. A priority image is full-bleed
+     * (`100vw`); on a tier open-ended in DPR (no higher band) with a cap, denser screens get a
+     * scaled-down slot — `cap / band start`, in 0.5dppx bands starting at cap + 0.25 — so the
+     * browser picks the width as if at the cap instead of at the real density. Rounded up, so the
+     * effective density never drops below the cap.
+     */
+    private function sizes(ImageRenderRequest $request, BreakpointRatio $breakpoint): string
+    {
+        if (!$request->priority) {
+            return 'auto';
+        }
+        if ($request->dprCap < 1 || $breakpoint->maxDpr > 0) {
+            return '100vw';
+        }
+        $entries = [];
+        for ($bandStart = $request->dprCap + 0.25; $bandStart < self::MAX_SCALED_DPR; $bandStart += 0.5) {
+            $entries[] = '(min-resolution:' . $bandStart . 'dppx) ' . (int) ceil(100 * $request->dprCap / $bandStart) . 'vw';
+        }
+        $entries = array_reverse($entries);
+        $entries[] = '100vw';
+
+        return implode(', ', $entries);
     }
 
     /** @param Rung[] $rungs */

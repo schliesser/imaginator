@@ -197,6 +197,55 @@ final class PictureRendererTest extends TestCase
         self::assertSame($expected, $this->renderer()->render($request, $this->fakeProcessor()));
     }
 
+    public function testDprCapScalesPrioritySizesOnOpenEndedTiersSoSourceMatchesPreload(): void
+    {
+        // Same tier set as the preload: the cap-scaled sizes on the open-ended 2x <source> must equal
+        // the preload's imagesizes, else preload and <picture> pick different files. The 1x <img>
+        // (bounded below 1.5dppx) keeps 100vw. Cap 3 only reaches densities >= 3.25.
+        $request = new ImageRenderRequest(
+            isReference: false,
+            uid: 9,
+            sourceWidth: 4000,
+            sourceHeight: 4000,
+            cropVariant: 'default',
+            breakpoints: [
+                new BreakpointRatio(media: '(min-resolution:1.5dppx)', fixedHeight: 1200, dpr: 2),
+                new BreakpointRatio(media: null, fixedHeight: 600, maxDpr: 1),
+            ],
+            format: 'avif',
+            quality: 50,
+            alt: 'A hero',
+            priority: true,
+            dprCap: 3,
+        );
+
+        $html = $this->renderer()->render($request, $this->fakeProcessor());
+
+        self::assertStringContainsString(
+            ' sizes="(min-resolution:3.75dppx) 80vw, (min-resolution:3.25dppx) 93vw, 100vw" width="640" height="1200">',
+            $html,
+        );
+        self::assertStringContainsString(' sizes="100vw" width="640" height="600" alt="A hero"', $html);
+    }
+
+    public function testDprCapNeverAffectsLazySizesAuto(): void
+    {
+        $request = new ImageRenderRequest(
+            isReference: false,
+            uid: 9,
+            sourceWidth: 4000,
+            sourceHeight: 4000,
+            cropVariant: 'default',
+            breakpoints: [new BreakpointRatio(new AspectRatio(16, 9))],
+            format: 'webp',
+            quality: 72,
+            alt: 'A hero',
+            dprCap: 2,
+        );
+
+        self::assertStringContainsString(' sizes="auto" ', $this->renderer()->render($request, $this->fakeProcessor()));
+    }
+
     public function testTitleIsRenderedEscapedOnImg(): void
     {
         $request = new ImageRenderRequest(

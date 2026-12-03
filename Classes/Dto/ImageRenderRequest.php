@@ -13,6 +13,7 @@ final readonly class ImageRenderRequest
     /**
      * @param BreakpointRatio[] $breakpoints ordered; entries with media => <source>, the one with null media => <img>
      * @param string $format the single output format (avif|webp)
+     * @param int $dprCap highest DPR a priority image's explicit sizes target; 0 = uncapped
      */
     public function __construct(
         public bool $isReference,
@@ -28,5 +29,6 @@ final readonly class ImageRenderRequest
         public bool $priority = false,
         public ?string $lqipClass = null,
         public ?string $title = null,
+        public int $dprCap = 0,
     ) {}
 }

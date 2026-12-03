@@ -29,14 +29,24 @@ Settings
 
     Largest image dimension in pixels. The width ladder is capped to this value.
 
-..  confval:: fixedHeightDprCap
-    :name: conf-fixed-height-dpr-cap
+..  confval:: dprCap
+    :name: conf-dpr-cap
     :type: integer
     :default: ``3``
 
-    Highest device pixel ratio a :ref:`fixed-height tier <usage-fixed-height>`
-    ships a ``min-resolution`` ``<source>`` for. ``3`` emits 1×/2×/3× tiers; ``2``
-    drops the 3× tier; ``1`` disables per-DPR sources (single 1× height).
+    Highest device pixel ratio imaginator serves for:
+
+    *   a :ref:`fixed-height tier <usage-fixed-height>` ships a
+        ``min-resolution`` ``<source>`` per step up to the cap. ``3`` emits
+        1×/2×/3× tiers; ``2`` drops the 3× tier; ``1`` disables per-DPR sources
+        (single 1× height);
+    *   a :ref:`priority image <usage-priority>` scales its explicit ``sizes``
+        on denser screens so the **width** is also picked as if at the cap.
+
+    ..  note::
+        Replaces the deprecated ``fixedHeightDprCap``. If that setting is still
+        present, it takes precedence over ``dprCap`` and triggers a deprecation
+        notice; it will be removed in imaginator 2.0.
 
 ..  confval:: ladder
     :name: conf-ladder

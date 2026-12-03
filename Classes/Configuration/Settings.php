@@ -10,8 +10,12 @@ final readonly class Settings
 {
     public const DEFAULT_LADDER = [320, 420, 560, 740, 980, 1300, 1720, 2000, 2560, 3200, 3840];
     public const DEFAULT_MAX_DIMENSION = 3840;
-    /** Highest device-pixel-ratio a fixed-height hero ships a `min-resolution` source for (1x..cap). */
-    public const DEFAULT_FIXED_HEIGHT_DPR_CAP = 3;
+    /**
+     * Highest device-pixel-ratio served: a fixed-height tier ships `min-resolution` sources for
+     * 1x..cap, and priority images scale their explicit `sizes` so denser screens pick widths as if
+     * at the cap.
+     */
+    public const DEFAULT_DPR_CAP = 3;
     /** Single output format. AVIF is the universal default — broad modern-browser support, best ratio. */
     public const DEFAULT_FORMAT = 'avif';
     /** The only output formats imaginator emits; anything else falls back to {@see DEFAULT_FORMAT}. */
@@ -38,7 +42,7 @@ final readonly class Settings
     public function __construct(
         public array $ladder,
         public int $maxDimension,
-        public int $fixedHeightDprCap,
+        public int $dprCap,
         public string $secret,
         public string $format,
         public array $qualities,
@@ -68,7 +72,7 @@ final readonly class Settings
         return new self(
             $ladder !== [] ? $ladder : self::DEFAULT_LADDER,
             (int) ($raw['maxDimension'] ?? self::DEFAULT_MAX_DIMENSION),
-            (int) ($raw['fixedHeightDprCap'] ?? self::DEFAULT_FIXED_HEIGHT_DPR_CAP),
+            self::dprCap($raw),
             hash_hmac('sha256', 'imaginator-url-signing', $encryptionKey),
             self::format($raw),
             $qualities !== [] ? $qualities : self::DEFAULT_QUALITIES,
@@ -82,6 +86,34 @@ final readonly class Settings
             (string) ($raw['processorSourceBaseUrl'] ?? ''),
             self::optionMap($raw['processorOptions'] ?? null),
         );
+    }
+
+    /**
+     * `dprCap`, unless the deprecated `fixedHeightDprCap` is set: a hand-set legacy value keeps
+     * winning over the `dprCap` default synced from ext_conf_template, so the rename is not breaking.
+     *
+     * @param array<string, mixed> $raw
+     */
+    private static function dprCap(array $raw): int
+    {
+        $legacy = $raw['fixedHeightDprCap'] ?? null;
+        if ($legacy !== null && $legacy !== '') {
+            // Settings are built per image render: notify once per request (PHP resets static
+            // variables per request), not once per image. A readonly class allows no static property.
+            static $noticed = false;
+            if ($noticed) {
+                return (int) $legacy;
+            }
+            $noticed = true;
+            trigger_error(
+                'imaginator: the extension setting "fixedHeightDprCap" is deprecated and will be removed in imaginator 2.0. Use "dprCap" instead.',
+                E_USER_DEPRECATED,
+            );
+
+            return (int) $legacy;
+        }
+
+        return (int) ($raw['dprCap'] ?? self::DEFAULT_DPR_CAP);
     }
 
     /**

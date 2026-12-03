@@ -130,7 +130,7 @@ final class ImageViewHelper extends AbstractViewHelper
         // serves its pinned height at the device's real pixel ratio. Ratio tiers pass through.
         $breakpoints = $this->dprTierExpander->expand(
             $this->breakpoints($this->arguments['aspectRatio'], $settings->breakpoints, $sourceWidth, $sourceHeight),
-            $settings->fixedHeightDprCap,
+            $settings->dprCap,
             (bool) $this->arguments['priority'],
         );
 
@@ -148,6 +148,7 @@ final class ImageViewHelper extends AbstractViewHelper
             priority: (bool) $this->arguments['priority'],
             lqipClass: $this->registerLqip($this->lqipFactory->get($settings->lqip)->generate($original)),
             title: $this->arguments['title'] !== null ? (string) $this->arguments['title'] : null,
+            dprCap: $settings->dprCap,
         );
 
         // Priority/LCP images get a <head> preload so the request is discoverable immediately.

@@ -114,7 +114,7 @@ wider and flatter, but never needlessly taller, from tablet to 4K.
 The ``px`` value is a **CSS** height. To stay sharp on high-DPR screens the tier
 is emitted as several ``<source>``\ s gated by ``min-resolution``: 1× serves the
 given height, 2× serves twice it, 3× three times up to
-:confval:`fixedHeightDprCap <conf-fixed-height-dpr-cap>` (default 3). A low-DPR
+:confval:`dprCap <conf-dpr-cap>` (default 3). A low-DPR
 screen matches no ``min-resolution`` source and gets the cheap 1× height; a
 retina screen matches a gated source and stays crisp. Height is chosen by the
 device pixel ratio, width by the layout. So the served pixels match the need
@@ -140,7 +140,11 @@ Set :html:`priority="1"` on the above-the-fold (LCP) image. Imaginator then:
     tiers each tier gets its own preload whose ``media`` is the tier's
     *exclusive* range (``max-width:….98px`` below the next breakpoint,
     ``max-resolution:….49dppx`` below the next DPR band), so exactly one
-    preload matches any device.
+    preload matches any device;
+*   on screens denser than :confval:`dprCap <conf-dpr-cap>`, scales the
+    explicit ``sizes`` (and the preload's ``imagesizes``) down in 0.5dppx bands,
+    e.g. :html:`(min-resolution:2.25dppx) 89vw` at cap 2, so the width is picked
+    as if at the cap rather than at the device's real density.
 
 This satisfies Lighthouse's *LCP request is discoverable*, *not lazily loaded*
 and *fetchpriority should be applied* audits.

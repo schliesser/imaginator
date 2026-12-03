@@ -102,7 +102,11 @@ double-download), and its `imagesrcset`/`imagesizes` mirror the rendered tier ex
 browser reuses the preload. With breakpoint or DPR tiers each tier gets its own preload whose
 `media` is the tier's *exclusive* range (bounded above by the next breakpoint via
 `max-width:….98px` and by the next DPR band via `max-resolution:….49dppx`), so exactly one
-preload matches any device — unlike `<source>`s, every matching preload would be fetched. This satisfies Lighthouse's "LCP request is discoverable",
+preload matches any device — unlike `<source>`s, every matching preload would be fetched.
+
+On screens denser than `dprCap` (default 3) the explicit `sizes` is scaled down in 0.5dppx bands
+(e.g. `(min-resolution:2.25dppx) 89vw` at cap 2), so the browser picks the width as if at the cap
+instead of at the device's real density. This satisfies Lighthouse's "LCP request is discoverable",
 "not lazily loaded" and "fetchpriority should be applied" audits. Use it on **one** image per page.
 
 ### `sizes="auto"` and the Safari polyfill
