@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+      xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"
+      data-namespace-typo3-fluid="true">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Priority scenario: {data.subtitle}</title>
+    <!-- One priority (LCP) image per page, full-bleed above the fold. The CSS gives the box its final
+         size before the image loads, as a real project would, so CLS must stay 0. -->
+    <style>
+        body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
+        .priority-hero img { display: block; width: 100%; height: auto; }
+        .priority-hero p { margin: .5rem 1rem; color: #666; }
+
+        .scenario-fixed-xs-sm-md img { height: 640px; object-fit: cover; }
+        @media (min-width: 576px) { .scenario-fixed-xs-sm-md img { height: 480px; } }
+        @media (min-width: 768px) { .scenario-fixed-xs-sm-md img { height: 420px; } }
+
+        @media (min-width: 992px) { .scenario-mixed img { height: 520px; object-fit: cover; } }
+    </style>
+</head>
+<body>
+    <main class="priority-hero scenario-{data.subtitle}">
+        <f:render section="{data.subtitle}" optional="true"/>
+        <p>Priority scenario <code>{data.subtitle}</code> (e2e: Tests/E2E/priority-scenarios.spec.ts)</p>
+    </main>
+</body>
+</html>
+
+<f:section name="single-ratio">
+    <i:image src="fileadmin/demo/hero.jpg" alt="Priority hero" priority="1" aspectRatio="16:9"/>
+</f:section>
+
+<f:section name="fixed-xs-sm-md">
+    <i:image src="fileadmin/demo/hero.jpg" alt="Priority hero" priority="1"
+             aspectRatio="{xs: '640px', sm: '480px', md: '420px'}"/>
+</f:section>
+
+<f:section name="mixed">
+    <i:image src="fileadmin/demo/hero.jpg" alt="Priority hero" priority="1"
+             aspectRatio="{xs: '4:3', lg: '520px'}"/>
+</f:section>
+
+<f:section name="ratio-map">
+    <i:image src="fileadmin/demo/hero.jpg" alt="Priority hero" priority="1"
+             aspectRatio="{xs: '1:1', md: '4:3', lg: '16:9'}"/>
+</f:section>

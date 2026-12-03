@@ -78,7 +78,14 @@ ddev exec .Build/bin/phpunit -c Build/phpunit/UnitTests.xml Tests/Unit/UrlBuilde
   processor returning predictable URLs, assert exact HTML).
 - **JS** — `vitest` for unit, `tsc` for types.
 - **E2E** — Playwright specs validate the real `<picture>` output, the `sizes="auto"` polyfill, and the
-  backend element. CI runs them against both the local processor and imgproxy.
+  backend element. CI runs them against both the local processor and imgproxy. The priority/LCP
+  specs (`priority-*.spec.ts`, Chromium) load the `/priority/<scenario>` pages seeded by `ddev demo`
+  across 1×–3× devices and check preload matching, single download, LCP, CLS and served size;
+  `priority-dpr-cap.spec.ts` switches `dprCap` through the TYPO3 CLI (`IMAGINATOR_TYPO3_CLI`,
+  default `ddev exec .Build/bin/typo3`) and restores it afterwards.
+  `image-download-sweep.spec.ts` loads every demo page at 23 window widths (all breakpoint edges)
+  × 12 DPRs (1–4) with an empty cache and fails if any image file is downloaded that no `<img>`
+  displays, or twice (~10 min).
 
 ### Strict TDD
 

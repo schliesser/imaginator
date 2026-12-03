@@ -158,15 +158,16 @@ jobs:
             curl -sf http://127.0.0.1:8080/ -o /dev/null && break || sleep 2
           done
           curl -sf http://127.0.0.1:8080/ -o /dev/null
-      - name: Run Playwright (frontend <picture> + sizes="auto" polyfill)
+      - name: Run Playwright (frontend <picture>, priority/LCP scenarios, sizes="auto" polyfill)
         # Only the frontend specs run here: the TYPO3 *backend* fires many concurrent requests that
         # php -S can't serve (the login deadlocks). The backend element spec runs in the e2e-imgproxy
         # job instead (DDEV / nginx-fpm). This job is the fast local-processor coverage. The polyfill
         # spec runs WebKit-only (project config); the <picture> spec runs in chromium.
         env:
           IMAGINATOR_BASE_URL: http://127.0.0.1:8080
+          IMAGINATOR_TYPO3_CLI: .Build/bin/typo3
           PLAYWRIGHT_CHANNEL: chromium
-        run: npx playwright test frontend-picture.spec.ts sizes-auto-polyfill.spec.ts
+        run: npx playwright test frontend-picture.spec.ts sizes-auto-polyfill.spec.ts priority-scenarios.spec.ts priority-dpr-cap.spec.ts image-download-sweep.spec.ts
       - if: failure()
         run: cat /tmp/php-server.log || true
       - if: failure()

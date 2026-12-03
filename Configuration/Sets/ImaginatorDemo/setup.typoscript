@@ -33,3 +33,9 @@ page.10 {
         }
     }
 }
+
+# Priority/LCP e2e scenario pages (/priority/<scenario>, seeded by setup-demo-instance.sh): every
+# subpage renders Priority.html, which picks its scenario section from the page's subtitle.
+[tree.level > 0]
+    page.10.templateName = Priority
+[END]

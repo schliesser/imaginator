@@ -127,6 +127,17 @@ VALUES (1, @single, LAST_INSERT_ID(), 'tt_content', 'assets', 1,
   '{"default":{"cropArea":{"x":0.45,"y":0.3,"width":0.55,"height":0.7},"selectedRatio":"NaN","focusArea":{"x":0,"y":0,"width":0,"height":0}}}');
 SQL
 
+echo "› creating the priority/LCP e2e scenario pages (/priority/<scenario>)"
+# One page per scenario; Priority.html renders the section named by the page subtitle.
+mysql -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASS}" "${DB_NAME}" <<'SQL' || true
+DELETE FROM pages WHERE slug LIKE '/priority/%';
+INSERT INTO pages (pid, sorting, doktype, hidden, title, subtitle, slug) VALUES
+  (1, 1024, 1, 0, 'Priority: single ratio',       'single-ratio',   '/priority/single-ratio'),
+  (1, 1280, 1, 0, 'Priority: fixed xs/sm/md',     'fixed-xs-sm-md', '/priority/fixed-xs-sm-md'),
+  (1, 1536, 1, 0, 'Priority: mixed ratio/fixed',  'mixed',          '/priority/mixed'),
+  (1, 1792, 1, 0, 'Priority: ratio map',          'ratio-map',      '/priority/ratio-map');
+SQL
+
 "${TYPO3_BIN}" cache:flush
 mysql -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASS}" "${DB_NAME}" -e "TRUNCATE cache_pages;" 2>/dev/null || true
 
