@@ -87,6 +87,10 @@ Settings
     Low-quality image placeholder. One of ``thumbhash``, ``dominant-color`` or
     ``none``. See :ref:`configuration-csp`.
 
+    The placeholder is computed once per file version from a small processed
+    derivative and stored in the ``imaginator_lqip`` cache (file backend,
+    ``system`` group), so page renders never decode the original image.
+
 ..  confval:: excludeExtensions
     :name: conf-excludeextensions
     :type: string

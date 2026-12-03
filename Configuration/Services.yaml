@@ -33,3 +33,13 @@ services:
 
   Schliesser\Imaginator\Middleware\ProcessImageRequest:
     public: true
+
+  # Persistent per-file-version placeholder cache (registered in ext_localconf.php).
+  cache.imaginator_lqip:
+    class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
+    factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
+    arguments: ['imaginator_lqip']
+
+  Schliesser\Imaginator\Lqip\LqipGeneratorFactory:
+    arguments:
+      $cache: '@cache.imaginator_lqip'

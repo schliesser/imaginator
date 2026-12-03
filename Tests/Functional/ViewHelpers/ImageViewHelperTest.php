@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Schliesser\Imaginator\Tests\Functional\ViewHelpers;
 
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -385,5 +387,40 @@ final class ImageViewHelperTest extends FunctionalTestCase
         // dominant-color -> a solid hex background, not a ThumbHash data-URI.
         self::assertMatchesRegularExpression('/\.imaginator-lqip-[0-9a-f]{12}\{background:#[0-9a-f]{6}\}/', $rules);
         self::assertStringNotContainsString('background-image:url(data:', $rules);
+    }
+
+    public function testPlaceholderIsStoredInThePersistentLqipCache(): void
+    {
+        $fileUid = $this->importFixture();
+        $sha1 = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($fileUid)->getSha1();
+
+        $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $fileUid . '"'
+            . ' aspectRatio="16:9" alt="A hero"/></html>'
+        );
+
+        $cached = $this->get(CacheManager::class)->getCache('imaginator_lqip')->get('thumbhash_' . $sha1);
+        self::assertIsString($cached);
+        self::assertStringStartsWith('data:image/', $cached);
+    }
+
+    public function testCachedPlaceholderIsReusedWithoutRecomputing(): void
+    {
+        // Issue #17: renders must not decode the image again once its placeholder is known.
+        $fileUid = $this->importFixture();
+        $sha1 = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($fileUid)->getSha1();
+        $this->get(CacheManager::class)->getCache('imaginator_lqip')
+            ->set('thumbhash_' . $sha1, 'data:image/png;base64,U0VFREVE');
+
+        $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $fileUid . '"'
+            . ' aspectRatio="16:9" alt="A hero"/></html>'
+        );
+
+        $styles = GeneralUtility::makeInstance(AssetCollector::class)->getInlineStyleSheets();
+        $rules = implode("\n", array_column($styles, 'source'));
+        self::assertStringContainsString('url(data:image/png;base64,U0VFREVE)', $rules);
     }
 }

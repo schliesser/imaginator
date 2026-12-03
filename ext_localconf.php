@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Schliesser\Imaginator\Backend\Form\Element\AspectRatiosElement;
+use TYPO3\CMS\Core\Cache\Backend\SimpleFileBackend;
+use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
 
 defined('TYPO3') or die();
 
@@ -16,3 +18,12 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1717600100] = [
 // Configuration/TCA/Overrides/sys_file_reference.php. Runs before TCA is loaded; an admin value set
 // in SYS/features (settings.php) is loaded earlier and survives the ??=. Disable with `false`.
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['features']['imaginator.focusArea'] ??= true;
+
+// Placeholder (LQIP) cache: one tiny string per file version, keyed by the file's content SHA-1, so
+// entries never go stale. In the `system` group, not `pages`, so a routine frontend cache flush
+// doesn't force every image to be decoded again. Override via
+// $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['imaginator_lqip'].
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['imaginator_lqip'] ??= [];
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['imaginator_lqip']['frontend'] ??= VariableFrontend::class;
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['imaginator_lqip']['backend'] ??= SimpleFileBackend::class;
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['imaginator_lqip']['groups'] ??= ['system'];

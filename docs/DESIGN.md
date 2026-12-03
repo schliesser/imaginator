@@ -100,6 +100,10 @@ enhancement only, never load-bearing for sharpness.
 5. **LQIP** (`Lqip/LqipGeneratorInterface`) — default **ThumbHash** (`ThumbHashGenerator`); alternatives
    `DominantColorGenerator` and `NullLqipGenerator`, selectable per site. Sits behind the `<img>`; the
    sharp image renders on top immediately, so the LQIP covers only the first few hundred ms of decode.
+   Generators work on a ≤100 px raster (`PlaceholderRaster`) decoded from a small PNG derivative made
+   by TYPO3's image processing — never the full-size original; without a processor the original is
+   decoded only within a pixel budget. Results are cached per file version (`CachingLqipGenerator`,
+   cache `imaginator_lqip`, keyed by kind + content SHA-1, `system` group), so renders don't recompute.
 6. **Configuration** (`Configuration/Settings` ← instance-wide Extension Configuration,
    `ext_conf_template.txt` via `SettingsFactory` — no Site Set or TypoScript): ladder rungs,
    `maxDimension`, the signing secret (derived from `encryptionKey`), formats,
