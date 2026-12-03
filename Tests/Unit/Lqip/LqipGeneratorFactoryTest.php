@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Schliesser\Imaginator\Lqip\DominantColorGenerator;
 use Schliesser\Imaginator\Lqip\LqipGeneratorFactory;
 use Schliesser\Imaginator\Lqip\NullLqipGenerator;
+use Schliesser\Imaginator\Lqip\PlaceholderRaster;
 use Schliesser\Imaginator\Lqip\ThumbHashGenerator;
 
 final class LqipGeneratorFactoryTest extends TestCase
@@ -15,8 +16,8 @@ final class LqipGeneratorFactoryTest extends TestCase
     private function factory(): LqipGeneratorFactory
     {
         return new LqipGeneratorFactory(
-            new ThumbHashGenerator(),
-            new DominantColorGenerator(),
+            new ThumbHashGenerator(new PlaceholderRaster()),
+            new DominantColorGenerator(new PlaceholderRaster()),
             new NullLqipGenerator(),
         );
     }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Schliesser\Imaginator\Tests\Functional\Lqip;
 
 use Schliesser\Imaginator\Lqip\DominantColorGenerator;
+use Schliesser\Imaginator\Lqip\PlaceholderRaster;
+use Schliesser\Imaginator\Tests\Functional\UsesImageProcessing;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -14,7 +16,15 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class DominantColorGeneratorTest extends FunctionalTestCase
 {
+    use UsesImageProcessing;
+
     protected array $testExtensionsToLoad = ['schliesser/imaginator'];
+
+    protected function setUp(): void
+    {
+        $this->configurationToUseInTestInstance['GFX'] = $this->imageProcessingGfxConfiguration();
+        parent::setUp();
+    }
 
     private function fixtureFile(string $name): FileInterface
     {
@@ -35,7 +45,7 @@ final class DominantColorGeneratorTest extends FunctionalTestCase
 
     public function testReturnsApproxDominantHex(): void
     {
-        $hex = GeneralUtility::makeInstance(DominantColorGenerator::class)
+        $hex = (new DominantColorGenerator(new PlaceholderRaster()))
             ->generate($this->fixtureFile('warm.jpg'));
 
         self::assertNotNull($hex);
@@ -53,9 +63,16 @@ final class DominantColorGeneratorTest extends FunctionalTestCase
     {
         // A solid colour painted behind the sharp image would shine through the image's transparent
         // pixels, so transparent sources must get no placeholder.
-        $hex = GeneralUtility::makeInstance(DominantColorGenerator::class)
+        $hex = (new DominantColorGenerator(new PlaceholderRaster()))
             ->generate($this->fixtureFile('transparent.png'));
 
         self::assertNull($hex);
+    }
+
+    public function testProducesPlaceholderForFormatGdCannotDecode(): void
+    {
+        self::assertNotNull(
+            (new DominantColorGenerator(new PlaceholderRaster()))->generate($this->fixtureFile('warm.tif'))
+        );
     }
 }

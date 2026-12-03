@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Schliesser\Imaginator\Tests\Functional\Lqip;
 
 use Schliesser\Imaginator\Lqip\ThumbHashGenerator;
+use Schliesser\Imaginator\Lqip\PlaceholderRaster;
+use Schliesser\Imaginator\Tests\Functional\UsesImageProcessing;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -14,7 +16,15 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class ThumbHashGeneratorTest extends FunctionalTestCase
 {
+    use UsesImageProcessing;
+
     protected array $testExtensionsToLoad = ['schliesser/imaginator'];
+
+    protected function setUp(): void
+    {
+        $this->configurationToUseInTestInstance['GFX'] = $this->imageProcessingGfxConfiguration();
+        parent::setUp();
+    }
 
     private function fixtureFile(string $name): FileInterface
     {
@@ -35,7 +45,7 @@ final class ThumbHashGeneratorTest extends FunctionalTestCase
 
     public function testReturnsBase64DataUri(): void
     {
-        $uri = GeneralUtility::makeInstance(ThumbHashGenerator::class)
+        $uri = (new ThumbHashGenerator(new PlaceholderRaster()))
             ->generate($this->fixtureFile('source-4000.jpg'));
 
         self::assertNotNull($uri);
@@ -52,9 +62,16 @@ final class ThumbHashGeneratorTest extends FunctionalTestCase
     {
         // A placeholder painted behind the sharp image would shine through the image's transparent
         // pixels, so transparent sources must get no placeholder.
-        $uri = GeneralUtility::makeInstance(ThumbHashGenerator::class)
+        $uri = (new ThumbHashGenerator(new PlaceholderRaster()))
             ->generate($this->fixtureFile('transparent.png'));
 
         self::assertNull($uri);
+    }
+
+    public function testProducesPlaceholderForFormatGdCannotDecode(): void
+    {
+        self::assertNotNull(
+            (new ThumbHashGenerator(new PlaceholderRaster()))->generate($this->fixtureFile('warm.tif'))
+        );
     }
 }

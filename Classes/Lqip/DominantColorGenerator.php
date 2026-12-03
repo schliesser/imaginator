@@ -12,14 +12,14 @@ use TYPO3\CMS\Core\Resource\FileInterface;
  */
 final class DominantColorGenerator implements LqipGeneratorInterface
 {
+    public function __construct(
+        private readonly PlaceholderRaster $raster,
+    ) {}
+
     public function generate(FileInterface $file): ?string
     {
-        $contents = $file->getContents();
-        if ($contents === '') {
-            return null;
-        }
-        $image = @imagecreatefromstring($contents);
-        if ($image === false) {
+        $image = $this->raster->load($file);
+        if ($image === null) {
             return null;
         }
         // A solid color behind a transparent image would shine through its transparent pixels.
