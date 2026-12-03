@@ -154,4 +154,35 @@ final class LadderFactoryTest extends TestCase
 
         self::assertSame([320, 640, 1280, 1920, 2000], $widths);
     }
+
+    public function testMaxRenderWidthPrunesUnreachableHighRungsKeepingFirstAtOrAbove(): void
+    {
+        // Ceiling 1152 (a < 576px tier at 2x): quantize-UP means 1280 can still be picked, nothing
+        // above it can. Keep up to the first rung >= the ceiling.
+        $rungs = $this->factory()->build(new AspectRatio(16, 9), 9999, 9999, maxRenderWidth: 1152);
+
+        self::assertSame([320, 640, 1280], array_map(static fn(Rung $r) => $r->width, $rungs));
+    }
+
+    public function testMaxRenderWidthOnExactRungKeepsThatRung(): void
+    {
+        $rungs = $this->factory()->build(null, 9999, 9999, 600, maxRenderWidth: 640);
+
+        self::assertSame([320, 640], array_map(static fn(Rung $r) => $r->width, $rungs));
+    }
+
+    public function testMaxRenderWidthAboveAllRungsKeepsTheLadder(): void
+    {
+        $rungs = $this->factory()->build(null, 9999, 9999, 600, maxRenderWidth: 9000);
+
+        self::assertSame([320, 640, 1280, 1920, 2000], array_map(static fn(Rung $r) => $r->width, $rungs));
+    }
+
+    public function testMaxRenderWidthBelowFloorStillLeavesOneRung(): void
+    {
+        // Floor 1500 and ceiling 400 contradict (a degenerate breakpoint set): never empty.
+        $rungs = $this->factory()->build(null, 9999, 9999, 600, 1500, 400);
+
+        self::assertSame([1920], array_map(static fn(Rung $r) => $r->width, $rungs));
+    }
 }

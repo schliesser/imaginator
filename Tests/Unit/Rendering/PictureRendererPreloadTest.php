@@ -177,6 +177,40 @@ final class PictureRendererPreloadTest extends TestCase
         );
     }
 
+    public function testTierLaddersStopAtTheirViewportCeilingTimesDpr(): void
+    {
+        // Issue #19 mobile tier: below 576px at cap 2 no device needs more than 576 * 2 = 1152px,
+        // so the 2x band stops at the first rung >= 1152 (1300) instead of running to 3000; the 1x
+        // band stops at 576 * 1.5 = 864 -> 980. The open-ended desktop tier is not capped.
+        $renderer = new PictureRenderer(new LadderFactory([560, 740, 980, 1300, 1720, 2000, 2400, 3000], 3840));
+        $tiers = (new DprTierExpander())->expand(
+            (new RatioMapResolver())->fromMap(
+                ['xs' => '640px', 'sm' => '480px'],
+                [new Breakpoint('xs', 0), new Breakpoint('sm', 576)],
+            ),
+            2,
+            true,
+        );
+
+        $links = $renderer->preloadLinks($this->heroRequest($tiers, dprCap: 2), $this->fakeProcessor());
+
+        self::assertSame(
+            [
+                '(min-width:576px) and (min-resolution:1.5dppx)' => '980,1300,1720,2000,2400,3000',
+                '(min-width:576px) and (max-resolution:1.49dppx)' => '560,740,980,1300,1720,2000,2400,3000',
+                '(max-width:575.98px) and (min-resolution:1.5dppx)' => '560,740,980,1300',
+                '(max-width:575.98px) and (max-resolution:1.49dppx)' => '560,740,980',
+            ],
+            array_combine(
+                array_map(static fn(?string $media): string => (string) $media, $this->mediaOf($links)),
+                array_map(
+                    static fn(string $l): string => preg_match_all('/ (\d+)w/', $l, $m) > 0 ? implode(',', $m[1]) : '',
+                    $links,
+                ),
+            ),
+        );
+    }
+
     public function testScaledSizesNeverHoldTheDensityBelowTheCap(): void
     {
         // Each band's slot is rounded UP (ceil), so at the band start the effective density

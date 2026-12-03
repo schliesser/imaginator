@@ -27,19 +27,22 @@ final class LadderFactory
      *                                 resolution-gated tier can never select below it). Only removes
      *                                 widths, so emitted URLs stay a subset of the unpruned ladder the
      *                                 verify path validates against.
+     * @param int      $maxRenderWidth tier ceiling: when > 0, drop rungs above the first rung >= this
+     *                                 (no device in the tier's viewport/DPR range selects wider).
+     *                                 Like the floor, only removes widths.
      * @return non-empty-list<Rung> ascending by width, deduped (clampedWidths never yields an empty set)
      */
-    public function build(?AspectRatio $ratio, int $sourceWidth, int $sourceHeight = 0, ?int $fixedHeight = null, int $minRenderWidth = 0): array
+    public function build(?AspectRatio $ratio, int $sourceWidth, int $sourceHeight = 0, ?int $fixedHeight = null, int $minRenderWidth = 0, int $maxRenderWidth = 0): array
     {
         if ($fixedHeight !== null) {
-            return $this->buildFixedHeight($sourceWidth, $sourceHeight, $fixedHeight, $minRenderWidth);
+            return $this->buildFixedHeight($sourceWidth, $sourceHeight, $fixedHeight, $minRenderWidth, $maxRenderWidth);
         }
         if ($ratio === null) {
             throw new \InvalidArgumentException('LadderFactory::build needs a ratio or a fixedHeight.', 1719223300);
         }
 
         $rungs = [];
-        foreach ($this->clampedWidths($sourceWidth, $ratio, $sourceHeight, $minRenderWidth) as $w) {
+        foreach ($this->clampedWidths($sourceWidth, $ratio, $sourceHeight, $minRenderWidth, $maxRenderWidth) as $w) {
             $rungs[] = new Rung($w, $ratio->heightFor($w));
         }
 
@@ -54,13 +57,13 @@ final class LadderFactory
      *
      * @return non-empty-list<Rung>
      */
-    private function buildFixedHeight(int $sourceWidth, int $sourceHeight, int $fixedHeight, int $minRenderWidth = 0): array
+    private function buildFixedHeight(int $sourceWidth, int $sourceHeight, int $fixedHeight, int $minRenderWidth = 0, int $maxRenderWidth = 0): array
     {
         $height = $sourceHeight > 0 ? min($fixedHeight, $sourceHeight) : $fixedHeight;
         $height = max(1, $height);
 
         $rungs = [];
-        foreach ($this->clampedWidths($sourceWidth, minRenderWidth: $minRenderWidth) as $w) {
+        foreach ($this->clampedWidths($sourceWidth, minRenderWidth: $minRenderWidth, maxRenderWidth: $maxRenderWidth) as $w) {
             $rungs[] = new Rung($w, $height);
         }
 
@@ -85,7 +88,7 @@ final class LadderFactory
     }
 
     /** @return non-empty-list<int> sorted ascending, unique, >= 1 */
-    private function clampedWidths(int $sourceWidth, ?AspectRatio $ratio = null, int $sourceHeight = 0, int $minRenderWidth = 0): array
+    private function clampedWidths(int $sourceWidth, ?AspectRatio $ratio = null, int $sourceHeight = 0, int $minRenderWidth = 0, int $maxRenderWidth = 0): array
     {
         // Widest crop of $ratio that fits the source height without upscaling: floor(sh * w/h).
         $maxByHeight = ($sourceHeight > 0 && $ratio !== null)
@@ -116,6 +119,18 @@ final class LadderFactory
         if ($minRenderWidth > 1) {
             $kept = array_values(array_filter($list, static fn(int $w): bool => $w >= $minRenderWidth));
             $list = $kept !== [] ? $kept : [(int) end($list)];
+        }
+
+        // Prune rungs above the tier ceiling: the widest reachable file is the first rung >= the
+        // ceiling (quantize-UP), everything past it is dead weight. Runs after the floor, so a
+        // contradictory floor/ceiling still leaves the floor's first rung.
+        if ($maxRenderWidth > 0) {
+            foreach ($list as $i => $w) {
+                if ($w >= $maxRenderWidth) {
+                    $list = array_slice($list, 0, $i + 1);
+                    break;
+                }
+            }
         }
 
         return $list;

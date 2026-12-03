@@ -339,7 +339,9 @@ final class ImageViewHelperTest extends FunctionalTestCase
 
         self::assertStringContainsString('<picture>', $output);
         self::assertStringContainsString('media="(min-width:992px) and (min-resolution:1.5dppx)"', $output);
-        self::assertMatchesRegularExpression('/<img [^>]*width="3840" height="2160"/', $output);
+        // The 16:9 base tier ends below 992px; at the default DPR cap 3 nothing needs more than
+        // 992 * 3 = 2976px, so its ladder stops at the first rung >= that (3200), not 3840.
+        self::assertMatchesRegularExpression('/<img [^>]*width="3200" height="1800"/', $output);
         // lg 1x source keeps the flat 600px height.
         self::assertStringContainsString('x600.avif', $output);
     }

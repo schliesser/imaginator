@@ -233,7 +233,24 @@ final readonly class PictureRenderer
             $request->sourceHeight,
             $breakpoint->fixedHeight,
             $breakpoint->minRenderWidth,
+            $this->maxRenderWidth($breakpoint, $request),
         );
+    }
+
+    /**
+     * The widest file any device in the tier's range can need: viewport ceiling x DPR ceiling. A
+     * bounded DPR band ends below `maxDpr + 0.5`; an open-ended one is held at the DPR cap (by
+     * `sizes` for priority images; for `sizes="auto"` this is what bounds the pick). 0 = no ceiling
+     * (the largest tier, or no cap configured).
+     */
+    private function maxRenderWidth(BreakpointRatio $breakpoint, ImageRenderRequest $request): int
+    {
+        if ($breakpoint->maxWidth === null) {
+            return 0;
+        }
+        $dprCeiling = $breakpoint->maxDpr > 0 ? $breakpoint->maxDpr + 0.5 : $request->dprCap;
+
+        return (int) ceil($breakpoint->maxWidth * $dprCeiling);
     }
 
     private function variant(ImageRenderRequest $request, Rung $rung): ImageVariant

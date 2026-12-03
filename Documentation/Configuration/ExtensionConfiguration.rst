@@ -41,7 +41,9 @@ Settings
         1×/2×/3× tiers; ``2`` drops the 3× tier; ``1`` disables per-DPR sources
         (single 1× height);
     *   a :ref:`priority image <usage-priority>` scales its explicit ``sizes``
-        on denser screens so the **width** is also picked as if at the cap.
+        on denser screens so the **width** is also picked as if at the cap;
+    *   a breakpoint tier's ladder stops at the first rung at or above
+        *next breakpoint × cap*, since no device in the tier needs wider.
 
     ..  note::
         Replaces the deprecated ``fixedHeightDprCap``. If that setting is still
