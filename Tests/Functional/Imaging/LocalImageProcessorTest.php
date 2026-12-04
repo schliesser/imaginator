@@ -11,6 +11,8 @@ use Schliesser\Imaginator\Imaging\Local\LocalImageProcessor;
 use Schliesser\Imaginator\Tests\Functional\UsesImageProcessing;
 use Schliesser\Imaginator\UrlBuilder\LocalAsyncUrlBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Locking\LockFactory;
+use TYPO3\CMS\Core\Locking\LockingStrategyInterface;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
@@ -41,6 +43,7 @@ final class LocalImageProcessorTest extends FunctionalTestCase
             new CropCalculator(),
             new CropResolver(GeneralUtility::makeInstance(ResourceFactory::class)),
             GeneralUtility::makeInstance(ProcessedFileRepository::class),
+            GeneralUtility::makeInstance(LockFactory::class),
         );
     }
 
@@ -58,6 +61,86 @@ final class LocalImageProcessorTest extends FunctionalTestCase
         self::assertInstanceOf(File::class, $file);
 
         return new ImageVariant(false, $file->getUid(), 'default', 1280, 720, 'webp', 72);
+    }
+
+    public function testMaterializeSerializesConcurrentRequestsForTheSameVariant(): void
+    {
+        // TYPO3 processes into a deterministic typo3temp file name: two requests processing the same
+        // cold variant at once trip over each other's half-written file, and one of them falls back to
+        // the original image. materialize() therefore holds an exclusive per-variant lock.
+        $locks = new class extends LockFactory {
+            /** @var \ArrayObject<int, string> */
+            public \ArrayObject $events;
+
+            public function createLocker(string $id, int $capabilities = LockingStrategyInterface::LOCK_CAPABILITY_EXCLUSIVE): LockingStrategyInterface
+            {
+                $this->events ??= new \ArrayObject();
+                $this->events->append('create ' . $id);
+
+                $lock = new class ($id) implements LockingStrategyInterface {
+                    /** @var \ArrayObject<int, string> */
+                    public \ArrayObject $log;
+
+                    public function __construct($subject) {}
+
+                    public static function getCapabilities(): int
+                    {
+                        return self::LOCK_CAPABILITY_EXCLUSIVE;
+                    }
+
+                    public static function getPriority(): int
+                    {
+                        return 100;
+                    }
+
+                    public function acquire($mode = self::LOCK_CAPABILITY_EXCLUSIVE): bool
+                    {
+                        $this->log->append('acquire');
+                        return true;
+                    }
+
+                    public function release(): bool
+                    {
+                        $this->log->append('release');
+                        return true;
+                    }
+
+                    public function destroy(): void {}
+
+                    public function isAcquired(): bool
+                    {
+                        return false;
+                    }
+                };
+                $lock->log = $this->events;
+
+                return $lock;
+            }
+        };
+        $variant = $this->variant();
+        $processor = new LocalImageProcessor(
+            new LocalAsyncUrlBuilder('test-secret'),
+            GeneralUtility::makeInstance(ImageService::class),
+            new CropCalculator(),
+            new CropResolver(GeneralUtility::makeInstance(ResourceFactory::class)),
+            GeneralUtility::makeInstance(ProcessedFileRepository::class),
+            $locks,
+        );
+
+        $processor->materialize($variant);
+
+        // Keyed by what TYPO3 processes (original + instructions), not by the variant: two references
+        // to one image with the same crop render the very same derivative and must share the lock.
+        $instructions = ['width' => '1280c', 'height' => '720c', 'fileExtension' => 'webp'];
+        $original = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($variant->uid);
+        self::assertSame(
+            [
+                'create imaginator-' . sha1($original->getStorage()->getUid() . ':' . $original->getIdentifier() . '|' . json_encode($instructions)),
+                'acquire',
+                'release',
+            ],
+            $locks->events->getArrayCopy(),
+        );
     }
 
     public function testIsNotOffloaded(): void
@@ -123,6 +206,7 @@ final class LocalImageProcessorTest extends FunctionalTestCase
             new CropCalculator(),
             new CropResolver(GeneralUtility::makeInstance(ResourceFactory::class)),
             GeneralUtility::makeInstance(ProcessedFileRepository::class),
+            GeneralUtility::makeInstance(LockFactory::class),
         );
 
         $this->expectException(\RuntimeException::class);

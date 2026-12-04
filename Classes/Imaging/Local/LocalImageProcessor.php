@@ -13,6 +13,7 @@ use Schliesser\Imaginator\Imaging\CropResolver;
 use Schliesser\Imaginator\Imaging\ImageProcessorInterface;
 use Schliesser\Imaginator\UrlBuilder\LocalAsyncUrlBuilder;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
+use TYPO3\CMS\Core\Locking\LockFactory;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
@@ -42,6 +43,7 @@ final readonly class LocalImageProcessor implements ImageProcessorInterface
         private CropCalculator $cropCalculator,
         private CropResolver $cropResolver,
         private ProcessedFileRepository $processedFileRepository,
+        private LockFactory $lockFactory,
     ) {}
 
     public function buildUrl(ImageVariant $variant): string
@@ -55,10 +57,27 @@ final readonly class LocalImageProcessor implements ImageProcessorInterface
         return false;
     }
 
+    /**
+     * Holds an exclusive lock per variant while processing. TYPO3 renders into a deterministic
+     * typo3temp file name, so two requests processing the same cold variant at once (a priority
+     * image's preload and its <img>, or parallel visitors) trip over each other's half-written file
+     * and one of them falls back to the original image. With the lock, the second request waits and
+     * then finds the finished derivative.
+     */
     public function materialize(ImageVariant $variant): ProcessedImage
     {
         [$original, $instructions] = $this->processingPlan($variant);
-        $processed = $this->imageService->applyProcessingInstructions($original, $instructions);
+        // Keyed by what TYPO3 processes (original + instructions), not by the variant: references to
+        // one image with the same crop render the very same derivative and must share the lock.
+        $lock = $this->lockFactory->createLocker('imaginator-' . sha1($original->getStorage()->getUid() . ':' . $original->getIdentifier() . '|' . json_encode(
+            array_map(static fn(mixed $value): mixed => $value instanceof Area ? $value->asArray() : $value, $instructions),
+        )));
+        $lock->acquire();
+        try {
+            $processed = $this->imageService->applyProcessingInstructions($original, $instructions);
+        } finally {
+            $lock->release();
+        }
 
         return $this->toProcessedImage($processed, $variant);
     }

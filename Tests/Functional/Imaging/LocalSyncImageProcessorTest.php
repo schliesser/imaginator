@@ -11,6 +11,7 @@ use Schliesser\Imaginator\Imaging\Local\LocalImageProcessor;
 use Schliesser\Imaginator\Imaging\Local\LocalSyncImageProcessor;
 use Schliesser\Imaginator\Tests\Functional\UsesImageProcessing;
 use Schliesser\Imaginator\UrlBuilder\LocalAsyncUrlBuilder;
+use TYPO3\CMS\Core\Locking\LockFactory;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -44,6 +45,7 @@ final class LocalSyncImageProcessorTest extends FunctionalTestCase
                 new CropCalculator(),
                 $cropResolver,
                 GeneralUtility::makeInstance(ProcessedFileRepository::class),
+                GeneralUtility::makeInstance(LockFactory::class),
             ),
         );
     }

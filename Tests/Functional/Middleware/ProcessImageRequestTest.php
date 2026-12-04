@@ -18,6 +18,7 @@ use Schliesser\Imaginator\UrlBuilder\LocalAsyncUrlBuilder;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ResponseFactory;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Locking\LockFactory;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -57,6 +58,7 @@ final class ProcessImageRequestTest extends FunctionalTestCase
                 new CropCalculator(),
                 $cropResolver,
                 GeneralUtility::makeInstance(ProcessedFileRepository::class),
+                GeneralUtility::makeInstance(LockFactory::class),
             ),
             new ResponseFactory(),
         );
