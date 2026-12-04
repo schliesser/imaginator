@@ -11,9 +11,10 @@ namespace Schliesser\Imaginator\Dto;
 final readonly class ImageRenderRequest
 {
     /**
-     * @param BreakpointRatio[] $breakpoints ordered; entries with media => <source>, the one with null media => <img>
-     * @param string $format the single output format (avif|webp)
+     * @param BreakpointRatio[] $breakpoints ordered; every tier gets a `<source>`, the one with null media is also the base for the `<img>`
+     * @param string $format the modern `<source>` format (avif|webp)
      * @param int $dprCap highest DPR a priority image's explicit sizes target; 0 = uncapped
+     * @param int $fallbackQuality JPEG quality for the universal `<img>` fallback (see PictureRenderer)
      */
     public function __construct(
         public bool $isReference,
@@ -30,5 +31,6 @@ final readonly class ImageRenderRequest
         public ?string $lqipClass = null,
         public ?string $title = null,
         public int $dprCap = 0,
+        public int $fallbackQuality = 80,
     ) {}
 }

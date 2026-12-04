@@ -73,8 +73,15 @@ Settings
     :type: string
     :default: ``avif``
 
-    The output format (``avif`` or ``webp``) applied uniformly to the
-    :html:`<img>` and every :html:`<source>`.
+    The modern :html:`<source>` format (``avif`` or ``webp``). Every rendered
+    :html:`<picture>` additionally ships a universal JPEG :html:`<img>`
+    fallback (see :confval:`quality.jpg <conf-quality-jpg>`) for browsers
+    without AVIF/WebP support — ``format`` only selects the :html:`<source>`,
+    never the :html:`<img>`. Unlike the :html:`<source>`, the fallback
+    :html:`<img>` is a single largest-rung JPEG, not a laddered ``srcset``:
+    that path is only hit by browsers lacking AVIF/WebP/`<picture>` support,
+    so a full ladder would just multiply materialized variants for a
+    fallback that rarely gets requested.
 
 ..  confval:: quality.avif
     :name: conf-quality-avif
@@ -90,6 +97,14 @@ Settings
     :default: ``72``
 
     WebP quality.
+
+..  confval:: quality.jpg
+    :name: conf-quality-jpg
+    :type: integer
+    :default: ``80``
+
+    JPEG quality for the universal :html:`<img>` fallback (see
+    :confval:`format <conf-format>`).
 
 ..  confval:: lqip
     :name: conf-lqip

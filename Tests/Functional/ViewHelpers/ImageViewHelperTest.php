@@ -100,9 +100,10 @@ final class ImageViewHelperTest extends FunctionalTestCase
         self::assertStringContainsString('alt="A hero"', $output);
     }
 
-    public function testImgIsAvifByDefaultRegardlessOfSourceFormat(): void
+    public function testSourceIsAvifAndImgFallsBackToJpgRegardlessOfSourceFormat(): void
     {
-        // Source is a JPEG, yet the <img> must be the configured output format (AVIF default).
+        // Source is a JPEG; the <source> must be the configured modern format (AVIF default) while
+        // the <img> fallback is always JPEG, decodable by browsers without AVIF/WebP support.
         $fileUid = $this->importFixture();
 
         $output = $this->render(
@@ -111,8 +112,9 @@ final class ImageViewHelperTest extends FunctionalTestCase
             . ' aspectRatio="16:9" alt="A hero"/></html>'
         );
 
-        self::assertMatchesRegularExpression('/<img [^>]*src="[^"]*\.avif"/', $output);
-        self::assertDoesNotMatchRegularExpression('/<img [^>]*src="[^"]*\.(jpe?g)"/', $output);
+        self::assertStringContainsString('<source type="image/avif" srcset="', $output);
+        self::assertMatchesRegularExpression('/<img [^>]*src="[^"]*\.jpg"/', $output);
+        self::assertDoesNotMatchRegularExpression('/<img [^>]*src="[^"]*\.avif"/', $output);
     }
 
     public function testExcludedExtensionIsRenderedAsPassthroughImg(): void
@@ -304,8 +306,8 @@ final class ImageViewHelperTest extends FunctionalTestCase
 
     public function testScalarPxHeightEmitsPerDprResolutionSources(): void
     {
-        // A full-bleed hero: aspectRatio="600px" pins the height by real DPR. The 1x <img> is 600px
-        // tall; min-resolution <source>s serve 2x (1200) and 3x (1800), all in the single output format.
+        // A full-bleed hero: aspectRatio="600px" pins the height by real DPR. Every DPR tier (1x/2x/3x)
+        // gets its own avif <source>; the trailing <img> is always the universal JPEG fallback.
         $fileUid = $this->importFixture();
 
         $output = $this->render(
@@ -314,16 +316,18 @@ final class ImageViewHelperTest extends FunctionalTestCase
             . ' aspectRatio="600px" alt="A hero"/></html>'
         );
 
-        // 1x base <img> keeps the flat 600px height.
-        self::assertMatchesRegularExpression('/<img [^>]*width="3840" height="600"/', $output);
-        // DPR-gated sources for 2x and 3x. Single format -> no <source type=…> stacking.
+        // 1x base <img> keeps the flat 600px height, as the universal JPEG fallback.
+        self::assertMatchesRegularExpression('/<img [^>]*src="[^"]*\.jpg"[^>]*width="3840" height="600"/', $output);
+        // DPR-gated sources for 2x and 3x, each scoped to the modern format via `type`.
         self::assertStringContainsString('media="(min-resolution:1.5dppx)"', $output);
         self::assertStringContainsString('media="(min-resolution:2.5dppx)"', $output);
-        self::assertStringNotContainsString('type="image/', $output);
-        // Heights are flat per tier: 600 / 1200 / 1800, all AVIF.
+        self::assertStringContainsString('type="image/avif"', $output);
+        // Heights are flat per tier: 600 / 1200 / 1800, all AVIF in the <source>s...
         self::assertStringContainsString('x600.avif', $output);
         self::assertStringContainsString('x1200.avif', $output);
         self::assertStringContainsString('x1800.avif', $output);
+        // ...and the base height again in the <img> fallback, in JPEG.
+        self::assertStringContainsString('x600.jpg', $output);
     }
 
     public function testMixedRatioAndFixedHeightMapCombinesMinWidthAndResolution(): void
@@ -347,7 +351,7 @@ final class ImageViewHelperTest extends FunctionalTestCase
         self::assertStringContainsString('x600.avif', $output);
     }
 
-    public function testSingleRatioRendersBareAvifImgWithCspFriendlyLqip(): void
+    public function testSingleRatioRendersPictureWithAvifSourceAndJpgFallbackAndCspFriendlyLqip(): void
     {
         $fileUid = $this->importFixture();
 
@@ -357,11 +361,12 @@ final class ImageViewHelperTest extends FunctionalTestCase
             . ' aspectRatio="16:9" alt="A hero"/></html>'
         );
 
-        // A single ratio is a bare <img> in the single output format — no <picture> shell, no format
-        // stacking (<picture> is only used for art-direction).
-        self::assertStringNotContainsString('<picture>', $output);
-        self::assertStringNotContainsString('type="image/', $output);
-        self::assertMatchesRegularExpression('/<img [^>]*src="[^"]*\.avif"/', $output);
+        // Even a single ratio renders a <picture>: one avif <source> plus the universal JPEG <img>
+        // fallback for browsers without AVIF/WebP (or <picture>/<source type>) support.
+        self::assertStringContainsString('<picture>', $output);
+        self::assertStringContainsString('<source type="image/avif" srcset="', $output);
+        self::assertMatchesRegularExpression('/<img [^>]*src="[^"]*\.jpg"/', $output);
+        self::assertDoesNotMatchRegularExpression('/<img [^>]*src="[^"]*\.avif"/', $output);
 
         // The <img> carries an LQIP class, never an inline style attribute (CSP-friendly).
         self::assertMatchesRegularExpression('/<img [^>]*class="imaginator-lqip-[0-9a-f]{12}"/', $output);

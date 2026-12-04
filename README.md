@@ -17,8 +17,9 @@ hand-tuned `sizes`, no breakpoint lists, no layout shift (CLS). Stop shipping ov
 the width ladder bounds processing to a fixed set of sizes, so you serve fewer, smaller bytes and
 score better Core Web Vitals (LCP/CLS) out of the box.
 
-**Features.** Quantized width-ladder `srcset` + `sizes="auto"` · a single uniform output format
-(**AVIF** by default, or **WebP**) · per-breakpoint **art direction** (crop variants + focus area honored) · **low-quality
+**Features.** Quantized width-ladder `srcset` + `sizes="auto"` · a modern `<source>` format
+(**AVIF** by default, or **WebP**) with a universal **JPEG `<img>` fallback** for browsers without
+AVIF/WebP support · per-breakpoint **art direction** (crop variants + focus area honored) · **low-quality
 placeholders** (ThumbHash, dominant-color, or none) · `priority` images get `fetchpriority="high"`
 and skip lazy-loading · pluggable processing — classic **sync** on first request, **async** via a
 signed middleware endpoint (default), or an **external processor** (e.g. imgproxy).
@@ -53,7 +54,7 @@ Declare the ViewHelper namespace once per template and call `<i:image>`:
 <html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"
       data-namespace-typo3-fluid="true">
 
-    {# Simplest case: one ratio, renders an <img> with the full ladder #}
+    {# Simplest case: one ratio, renders a <picture> with the full ladder #}
     <i:image image="{fileReference}" aspectRatio="16:9" alt="{fileReference.description}"/>
 
     {# By file UID or path #}
@@ -88,6 +89,22 @@ Declare the ViewHelper namespace once per template and call `<i:image>`:
 | `priority` | bool | `false` | Mark as the LCP image (see below) |
 
 `width`/`height` are always emitted from the largest rung, so there is zero layout shift.
+
+### The `<picture>` and its JPEG fallback
+
+Every rendered image — even a single-ratio one — is a `<picture>`: one `<source type="image/avif">`
+(or `webp`) per breakpoint, each with its own width-ladder `srcset`, plus a trailing `<img>` that is
+**always JPEG**, regardless of the configured `format`. A browser that supports the modern format
+picks the matching `<source>`; one that supports neither AVIF/WebP nor `<picture>`/`<source type>`
+negotiation falls through to the `<img>` and still gets a correctly-sized, working image — it just
+loses per-breakpoint art direction (an `<img>` has no `media`, so it can only ever carry one
+breakpoint's geometry) **and** the width ladder: the `<img>` fallback is a **single, largest-rung
+JPEG**, not a laddered `srcset`. That fallback path is only ever hit by browsers without AVIF/WebP
+(or `<picture>`) support — a small and unpredictable slice of traffic — so shipping a full ladder
+for it would just multiply materialized variants (processing + disk) for images that rarely get
+requested; one (occasionally over-sized on a small legacy viewport, but always sharp) JPEG per
+image is the cheaper trade. JPEG quality is configured separately via `quality.jpg` (see
+*Configuration* below).
 
 ### Priority / LCP images
 
@@ -156,9 +173,10 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['imaginator'] = [
 | `processor` | `local:async` | Image processor: `local:async` (signed endpoint + 302), `local:sync` (static `srcset`, no middleware) or `imgproxy` (offloaded) |
 | `maxDimension` | `3840` | Largest image dimension in px; the ladder is capped to it |
 | `ladder` | `320,420,560,740,980,1300,1720,2000,2560,3200,3840` | Width-ladder rungs (comma-separated), covering up to 4K (UHD) displays |
-| `format` | `avif` | Single uniform output format: `avif` or `webp` |
+| `format` | `avif` | Modern `<source>` format: `avif` or `webp`. Every `<picture>` additionally ships a JPEG `<img>` fallback (see `quality.jpg`) |
 | `quality.avif` | `50` | AVIF quality (AVIF's scale sits lower than JPEG/WebP for the same perceived quality) |
 | `quality.webp` | `72` | WebP quality |
+| `quality.jpg` | `80` | JPEG fallback quality (the universal `<img>` for browsers without AVIF/WebP support) |
 | `lqip` | `thumbhash` | Low-quality placeholder: `thumbhash`, `dominant-color` or `none` |
 
 Placeholders are computed once per file version and stored as a small processed file

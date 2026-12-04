@@ -16,11 +16,16 @@ final readonly class Settings
      * at the cap.
      */
     public const DEFAULT_DPR_CAP = 3;
-    /** Single output format. AVIF is the universal default — broad modern-browser support, best ratio. */
+    /**
+     * Modern `<source>` format. AVIF is the universal default — broad modern-browser support, best
+     * ratio. Every rendered `<picture>` additionally ships a JPEG `<img>` fallback (not selectable
+     * here, see {@see DEFAULT_QUALITIES}'s `jpg` entry) for browsers without AVIF/WebP support.
+     */
     public const DEFAULT_FORMAT = 'avif';
-    /** The only output formats imaginator emits; anything else falls back to {@see DEFAULT_FORMAT}. */
+    /** The only `<source>` formats imaginator emits; anything else falls back to {@see DEFAULT_FORMAT}. */
     public const ALLOWED_FORMATS = ['avif', 'webp'];
-    public const DEFAULT_QUALITIES = ['avif' => 50, 'webp' => 72];
+    /** `jpg` is the universal `<img>` fallback quality, not a selectable `format`. */
+    public const DEFAULT_QUALITIES = ['avif' => 50, 'webp' => 72, 'jpg' => 80];
     public const DEFAULT_LQIP = 'thumbhash';
     public const DEFAULT_BREAKPOINTS = ['xs' => 0, 'sm' => 576, 'md' => 768, 'lg' => 992, 'xl' => 1200];
     /** Non-raster vector formats + gif: served as-is, never run through the ladder/processor. */

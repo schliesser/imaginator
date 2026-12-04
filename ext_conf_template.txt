@@ -13,7 +13,7 @@ dprCap = 3
 # cat=Processing; type=string; label=Breakpoints for the aspect-ratio element (key:min-width px, comma-separated; xs:0 is the base ratio)
 breakpoints = xs:0,sm:576,md:768,lg:992,xl:1200
 
-# cat=Processing; type=options[AVIF=avif,WebP=webp]; label=Output format (single, applied to <img> and every <source>)
+# cat=Processing; type=options[AVIF=avif,WebP=webp]; label=Modern <source> format. Every <picture> additionally ships a JPEG <img> fallback for browsers without AVIF/WebP support (see Quality > JPEG fallback quality)
 format = avif
 
 # cat=Processing; type=string; label=Excluded extensions (comma-separated): served verbatim as a plain <img>, never processed (vector/animated formats)
@@ -24,6 +24,9 @@ quality.avif = 50
 
 # cat=Quality; type=int+; label=WebP quality
 quality.webp = 72
+
+# cat=Quality; type=int+; label=JPEG fallback quality (the universal <img> fallback for browsers without AVIF/WebP support)
+quality.jpg = 80
 
 # cat=Placeholder; type=options[ThumbHash=thumbhash,Dominant color=dominant-color,None=none]; label=Low-quality placeholder
 lqip = thumbhash

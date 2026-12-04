@@ -1,15 +1,18 @@
 /*!
  * sizes="auto" polyfill for browsers without native support (Safari/iOS as of 2026).
  *
- * Vendored verbatim from Shopify/autosizes v1.0.0 (MIT).
- * Source: https://github.com/Shopify/autosizes (src/autosizes.js)
+ * Forked from Shopify/autosizes v1.0.0 (MIT), source:
+ * https://github.com/Shopify/autosizes (src/autosizes.js)
  *
- * Imaginator emits a server-rendered width ladder with sizes="auto" on every lazy <img>; this
- * progressive-enhancement script supplies a concrete pixel `sizes` on browsers that do not yet
- * understand sizes="auto", so they pick a right-sized candidate instead of the 100vw fallback.
- * It is never load-bearing for sharpness (the ladder already is) and backs off on native support.
+ * Imaginator always wraps its modern-format candidate in <picture><source sizes="auto">, never a
+ * bare <img sizes="auto"> (see PictureRenderer) — the upstream script only ever looks at <img>
+ * elements, so it silently did nothing for a <picture>'s <source>s (imaginator#25 regression: a
+ * single-ratio image used to render as a bare <img>, which this polyfill *did* reach). A <source>
+ * has no rendering box of its own, so its displayed width is read from the <picture>'s <img> child
+ * instead, and "prevent load" removes the <source>'s srcset (a <source> inside <picture> never has
+ * a plain src) so the browser cannot lock in an oversized candidate before FCP.
  *
- * Do not edit by hand — re-vendor from upstream to update.
+ * Not re-vendor-from-upstream-able any more: review by hand when touching it.
  */
 (function () {
   // Check if the browser already supports sizes="auto"
@@ -39,117 +42,136 @@
     return;
   }
 
-  const attributes = ['src', 'srcset'];
   const prefix = 'data-auto-sizes-';
   let didFirstContentfulPaintRun = false;
+
   function getSizesValueFromElement(elem) {
-    const width = elem
-      ? Math.round(elem.getBoundingClientRect().width)
-      : 0;
+    const width = elem ? Math.round(elem.getBoundingClientRect().width) : 0;
     if (width <= 0) {
       return null;
     }
     // Set the sizes attribute to the computed width in pixels
     return `${width}px`;
   }
-  function calculateAndSetSizes(img) {
-    // Calculate the displayed width of the image
-    // getBoundingClientRect() forces layout, but this is running right after FCP,
-    // so hopefully the DOM is not dirty.
-    let sizes = getSizesValueFromElement(img);
+
+  // A <source> renders nothing itself; its effective display width is whatever the enclosing
+  // <picture>'s <img> ends up laid out at, so that <img> is what every measurement below uses.
+  // For a plain <img> (no <picture> wrapper) the element is its own reference.
+  function referenceElementFor(el) {
+    if (el.tagName !== 'SOURCE') {
+      return el;
+    }
+    const picture = el.parentElement;
+    return picture && picture.tagName === 'PICTURE' ? picture.querySelector('img') : null;
+  }
+
+  function calculateAndSetSizes(el) {
+    const reference = referenceElementFor(el);
+    let sizes = getSizesValueFromElement(reference);
     if (!sizes) {
       // If we get no width for the image, use the parent's width
-      sizes = getSizesValueFromElement(img.parentElement);
+      sizes = getSizesValueFromElement((reference || el).parentElement);
     }
     if (sizes) {
-      img.sizes = sizes;
+      el.setAttribute('sizes', sizes);
     }
   }
 
-  // Store the original src and srcset attributes, and remove them to prevent loading before
-  // we've calculated the sizes attribute
-  function preventNonAutoImageLoad(images) {
-    for (const img of images) {
-      if (img.complete) {
-        // Don't do any of this if the image is already loaded
+  function isEligible(el) {
+    // Only process elements with sizes attribute starting with "auto", whose displaying <img>
+    // (itself for a bare <img>, the <picture> sibling for a <source>) is lazy and not already loaded.
+    if (!(el.getAttribute('sizes') || '').trim().startsWith('auto')) {
+      return false;
+    }
+    const reference = referenceElementFor(el);
+    if (!reference || reference.getAttribute('loading') !== 'lazy') {
+      return false;
+    }
+    return !reference.complete;
+  }
+
+  // Store the original srcset (plus src, for a bare <img>) and remove it to prevent loading before
+  // we've calculated the sizes attribute.
+  function preventNonAutoImageLoad(elements) {
+    for (const el of elements) {
+      if (!isEligible(el)) {
         continue;
       }
-      // Only process images with sizes attribute starting with "auto" and loading="lazy"
-      if (
-        !(img.getAttribute('sizes') || '').trim().startsWith('auto') ||
-        img.getAttribute('loading') !== 'lazy'
-      ) {
-        continue;
-      }
+      const attributes = el.tagName === 'SOURCE' ? ['srcset'] : ['src', 'srcset'];
       if (!didFirstContentfulPaintRun) {
         for (const attribute of attributes) {
-          if (img.hasAttribute(attribute)) {
+          if (el.hasAttribute(attribute)) {
             // Store original src and srcset
-            img.setAttribute(
-              `${prefix}${attribute}`,
-              img.getAttribute(attribute),
-            );
+            el.setAttribute(`${prefix}${attribute}`, el.getAttribute(attribute));
             // Remove src and srcset to prevent loading
-            img.removeAttribute(attribute);
+            el.removeAttribute(attribute);
           }
         }
       } else {
         // Calculate sizes without removing src and srcset
-        calculateAndSetSizes(img);
+        calculateAndSetSizes(el);
       }
     }
   }
 
-  // Set the sizes attribute to the computed width in pixels and restore original src and srcset
+  // Set the sizes attribute to the computed width in pixels and restore the original srcset/src.
   function restoreImageAttributes() {
-    const images = document.querySelectorAll(
-      `img[${prefix}src], img[${prefix}srcset]`,
+    const elements = document.querySelectorAll(
+      `img[${prefix}src], img[${prefix}srcset], source[${prefix}srcset]`,
     );
 
-    for (const img of images) {
-      calculateAndSetSizes(img);
+    for (const el of elements) {
+      calculateAndSetSizes(el);
 
-      for (const attribute of attributes) {
+      for (const attribute of ['src', 'srcset']) {
         const tempAttribute = `${prefix}${attribute}`;
-        if (img.hasAttribute(tempAttribute)) {
-          img[attribute] = img.getAttribute(tempAttribute);
-          img.removeAttribute(tempAttribute);
+        if (el.hasAttribute(tempAttribute)) {
+          el.setAttribute(attribute, el.getAttribute(tempAttribute));
+          el.removeAttribute(tempAttribute);
         }
       }
     }
   }
 
-  // Set up mutation observer to detect new images
+  /** Every <img sizes="auto"> plus every <picture>'s direct <source sizes="auto"> children. */
+  const CANDIDATE_SELECTOR = 'img[sizes^="auto"], picture > source[sizes^="auto"]';
+
+  function collectCandidates(root) {
+    const candidates = [];
+    if (root.matches && root.matches(CANDIDATE_SELECTOR)) {
+      candidates.push(root);
+    }
+    if (root.querySelectorAll) {
+      candidates.push(...root.querySelectorAll(CANDIDATE_SELECTOR));
+    }
+    return candidates;
+  }
+
+  // Set up mutation observer to detect new images (and sources, and loading-attribute flips)
   const observer = new MutationObserver((mutations) => {
-    const newImages = [];
+    const newElements = [];
 
     for (const mutation of mutations) {
       if (mutation.type === 'childList') {
         for (const node of mutation.addedNodes) {
-          if (node.nodeName === 'IMG') {
-            newImages.push(node);
-          }
-          // Add all images within added nodes
-          if (node.querySelectorAll) {
-            newImages.push(...node.querySelectorAll('img'));
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            newElements.push(...collectCandidates(node));
           }
         }
       }
-      // Check for attribute changes on images
+      // Check for attribute changes on img/source. A loading/src flip on an <img> can change
+      // whether its sibling <source>s are now eligible too, so re-collect the whole <picture>.
       else if (
         mutation.type === 'attributes' &&
-        mutation.target.nodeName === 'IMG' &&
-        (mutation.attributeName === 'sizes' ||
-          mutation.attributeName === 'loading' ||
-          mutation.attributeName === 'src' ||
-          mutation.attributeName === 'srcset')
+        (mutation.target.nodeName === 'IMG' || mutation.target.nodeName === 'SOURCE')
       ) {
-        newImages.push(mutation.target);
+        const picture = mutation.target.closest ? mutation.target.closest('picture') : null;
+        newElements.push(...(picture ? collectCandidates(picture) : [mutation.target]));
       }
     }
 
-    if (newImages.length > 0) {
-      preventNonAutoImageLoad(newImages);
+    if (newElements.length > 0) {
+      preventNonAutoImageLoad(newElements);
     }
   });
 
@@ -161,10 +183,8 @@
     attributeFilter: ['sizes', 'loading'],
   });
 
-  // Prevent the load of any existing images when the polyfill loads.
-  preventNonAutoImageLoad(
-    document.querySelectorAll('img[sizes^="auto"][loading="lazy"]'),
-  );
+  // Prevent the load of any existing images/sources when the polyfill loads.
+  preventNonAutoImageLoad(collectCandidates(document.documentElement));
 
   new PerformanceObserver((entries, observer) => {
     entries.getEntriesByName('first-contentful-paint').forEach(() => {
@@ -172,5 +192,5 @@
       setTimeout(restoreImageAttributes, 0);
       observer.disconnect();
     });
-  }).observe({type: 'paint', buffered: true});
+  }).observe({ type: 'paint', buffered: true });
 })();
