@@ -51,14 +51,25 @@ final class TcaRegistrationTest extends FunctionalTestCase
         self::assertStringContainsString('aspect_ratio', $showitem);
     }
 
-    public function testPriorityOverrideColumnIsRegisteredWithAutoYesNoItems(): void
+    public function testPriorityColumnIsAToggleThatDefaultsToOff(): void
     {
+        // Two states suffice: the template's priority="1" always wins, so an editor can only add
+        // priority images, never demote one.
         $config = $GLOBALS['TCA']['sys_file_reference']['columns']['imaginator_priority']['config'] ?? null;
         self::assertIsArray($config);
-        self::assertSame('select', $config['type']);
-        self::assertSame('selectSingle', $config['renderType']);
-        self::assertSame('auto', $config['default']);
-        self::assertSame(['auto', 'yes', 'no'], array_column($config['items'], 'value'));
+        self::assertSame('check', $config['type']);
+        self::assertSame('checkboxToggle', $config['renderType']);
+        self::assertSame(0, $config['default']);
+    }
+
+    public function testPriorityOverrideCanFollowTheDefaultLanguage(): void
+    {
+        // Per usage, so a translation may differ (other images in free mode, another layout), but an
+        // editor can let it follow the default language instead of drifting.
+        $column = $GLOBALS['TCA']['sys_file_reference']['columns']['imaginator_priority'] ?? null;
+        self::assertIsArray($column);
+        self::assertArrayNotHasKey('l10n_mode', $column);
+        self::assertTrue($column['config']['behaviour']['allowLanguageSynchronization'] ?? false);
     }
 
     public function testPriorityOverrideFieldIsAddedToTheImageOverlayPalette(): void

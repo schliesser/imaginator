@@ -16,20 +16,8 @@
         <target>LCP-prioriteetti</target>
       </trans-unit>
       <trans-unit id="sys_file_reference.imaginator_priority.description" resname="sys_file_reference.imaginator_priority.description" approved="yes">
-        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
-        <target>Ohittaa mallipohjan priority-argumentin (LCP) tälle kuvalle. ”Automaattinen” ei muuta mallipohjan arvoa; ”Kyllä” ja ”Ei” voittavat aina.</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.auto" resname="sys_file_reference.imaginator_priority.auto" approved="yes">
-        <source>Auto (use template default)</source>
-        <target>Automaattinen (käytä mallipohjan arvoa)</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.yes" resname="sys_file_reference.imaginator_priority.yes" approved="yes">
-        <source>Yes</source>
-        <target>Kyllä</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.no" resname="sys_file_reference.imaginator_priority.no" approved="yes">
-        <source>No</source>
-        <target>Ei</target>
+        <source>Loads this image with high priority (LCP): no lazy loading, preloaded in the page head. Use it only for images visible above the fold. A template that sets priority itself always wins.</source>
+        <target>Lataa tämän kuvan korkealla prioriteetilla (LCP): ei laiskaa latausta, esiladataan sivun otsakkeessa. Käytä vain kuville, jotka näkyvät ilman vierittämistä. Jos mallipohja asettaa prioriteetin itse, se voittaa aina.</target>
       </trans-unit>
     </body>
   </file>

@@ -95,6 +95,10 @@ enhancement only, never load-bearing for sharpness.
    with the ladder; multiple per-breakpoint ratios → `<picture>`, one `<source media>` per breakpoint,
    each its own ladder. `width`/`height` from the largest rung → zero CLS. `priority` images drop
    `loading=lazy`, get `fetchpriority="high"` + explicit `sizes`, and a preload `<head>` link.
+   Editors can additionally flag a file reference as priority
+   (`sys_file_reference.imaginator_priority` toggle); the template wins (`priority="1"` is always
+   enforced, the toggle only decides when it is unset/0). `ImageViewHelper` resolves it, so the
+   renderer only ever sees a bool.
    AVIF/WebP/original emitted as stacked `<source type>` tiers, format baked into the URL extension
    (no `Vary: Accept`).
 5. **LQIP** (`Lqip/LqipGeneratorInterface`) — default **ThumbHash** (`ThumbHashGenerator`); alternatives

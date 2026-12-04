@@ -16,20 +16,8 @@
         <target>Priorita LCP</target>
       </trans-unit>
       <trans-unit id="sys_file_reference.imaginator_priority.description" resname="sys_file_reference.imaginator_priority.description" approved="yes">
-        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
-        <target>Přepíše argument priority (LCP) ze šablony pro tento obrázek. „Automaticky“ hodnotu šablony nezmění; „Ano“ a „Ne“ mají vždy přednost.</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.auto" resname="sys_file_reference.imaginator_priority.auto" approved="yes">
-        <source>Auto (use template default)</source>
-        <target>Automaticky (použít hodnotu šablony)</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.yes" resname="sys_file_reference.imaginator_priority.yes" approved="yes">
-        <source>Yes</source>
-        <target>Ano</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.no" resname="sys_file_reference.imaginator_priority.no" approved="yes">
-        <source>No</source>
-        <target>Ne</target>
+        <source>Loads this image with high priority (LCP): no lazy loading, preloaded in the page head. Use it only for images visible above the fold. A template that sets priority itself always wins.</source>
+        <target>Načte tento obrázek s vysokou prioritou (LCP): bez líného načítání, s preloadem v hlavičce stránky. Používejte jen pro obrázky viditelné bez posouvání. Šablona, která prioritu nastaví sama, má vždy přednost.</target>
       </trans-unit>
     </body>
   </file>

@@ -54,9 +54,9 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  *
  *    <i:image src="fileadmin/demo/banner.jpg" aspectRatio="{xs: '16:9', lg: '600px'}" alt="Art-directed banner" />
  *
- * A FileReference's ``imaginator_priority`` field (Auto/Yes/No, editable per usage in the
- * backend) overrides the ``priority`` argument above: ``auto`` leaves the template's value
- * untouched, ``yes``/``no`` always win, regardless of what the template passed.
+ * A FileReference's ``imaginator_priority`` toggle (editable per usage in the backend) lets an
+ * editor make an image a priority image too. The template wins: ``priority="1"`` is always
+ * enforced; with ``priority`` unset or ``0`` the editor's toggle decides.
  */
 final class ImageViewHelper extends AbstractViewHelper
 {
@@ -91,7 +91,7 @@ final class ImageViewHelper extends AbstractViewHelper
         $this->registerArgument('alt', 'string', 'Alternative text', false, '');
         $this->registerArgument('title', 'string', 'Title attribute', false, null);
         $this->registerArgument('class', 'string', 'CSS class', false, null);
-        $this->registerArgument('priority', 'bool', 'LCP image: eager + fetchpriority=high. May be overridden per usage by the FileReference\'s imaginator_priority field', false, false);
+        $this->registerArgument('priority', 'bool', 'LCP image: eager + fetchpriority=high. Always enforced; when unset/0 the FileReference\'s imaginator_priority toggle decides', false, false);
     }
 
     public function render(): string
@@ -234,23 +234,20 @@ final class ImageViewHelper extends AbstractViewHelper
     }
 
     /**
-     * The `priority` argument is the template's default; a FileReference's `imaginator_priority`
-     * field lets an editor override it per usage. `auto` (or no reference) leaves the template's
-     * value untouched; `yes`/`no` always win over it, regardless of what the template passed.
+     * The template wins: `priority="1"` is always enforced. Otherwise a FileReference's
+     * `imaginator_priority` toggle lets an editor make this usage a priority image.
      */
     private function resolvePriority(bool $isReference, File|FileReference $file): bool
     {
+        if ((bool) $this->arguments['priority']) {
+            return true;
+        }
+
         // hasProperty() first: core's FileReference::getProperty() throws for unknown keys, e.g. before
         // the DB schema update or for a reference built from a partial row.
-        $override = $isReference && $file->hasProperty('imaginator_priority')
-            ? (string) $file->getProperty('imaginator_priority')
-            : 'auto';
-
-        return match ($override) {
-            'yes' => true,
-            'no' => false,
-            default => (bool) $this->arguments['priority'],
-        };
+        return $isReference
+            && $file->hasProperty('imaginator_priority')
+            && (bool) $file->getProperty('imaginator_priority');
     }
 
     /**

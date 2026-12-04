@@ -71,11 +71,11 @@ final class ImageViewHelperTest extends FunctionalTestCase
 
     /**
      * Imports the fixture and wraps it in a `sys_file_reference` row so the ViewHelper's
-     * reference-only `imaginator_priority` override is reachable (`src` + `treatIdAsReference`).
-     * `$priorityOverride` of `null` omits the column from the INSERT, exercising the DB-level
-     * `DEFAULT 'auto'` rather than an explicit value.
+     * reference-only `imaginator_priority` toggle is reachable (`src` + `treatIdAsReference`).
+     * `$priority` of `null` omits the column from the INSERT, exercising the DB-level default
+     * rather than an explicit value.
      */
-    private function importReferenceFixture(?string $priorityOverride): int
+    private function importReferenceFixture(?int $priority): int
     {
         $fileUid = $this->importFixture();
         $row = [
@@ -85,8 +85,8 @@ final class ImageViewHelperTest extends FunctionalTestCase
             'tablenames' => 'tt_content',
             'fieldname' => 'image',
         ];
-        if ($priorityOverride !== null) {
-            $row['imaginator_priority'] = $priorityOverride;
+        if ($priority !== null) {
+            $row['imaginator_priority'] = $priority;
         }
         $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('sys_file_reference');
         $connection->insert('sys_file_reference', $row);
@@ -478,9 +478,9 @@ final class ImageViewHelperTest extends FunctionalTestCase
         self::assertStringContainsString('url(data:image/png;base64,U0VFREVE)', $rules);
     }
 
-    public function testFileReferencePriorityYesOverridesAFalseTemplateDefault(): void
+    public function testFileReferencePriorityToggleMakesAPriorityImageWithoutTemplatePriority(): void
     {
-        $referenceUid = $this->importReferenceFixture('yes');
+        $referenceUid = $this->importReferenceFixture(1);
 
         $output = $this->render(
             '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
@@ -492,23 +492,10 @@ final class ImageViewHelperTest extends FunctionalTestCase
         self::assertStringContainsString('loading="eager"', $output);
     }
 
-    public function testFileReferencePriorityNoOverridesATrueTemplateDefault(): void
+    public function testTemplatePriorityIsEnforcedEvenWithTheToggleOff(): void
     {
-        $referenceUid = $this->importReferenceFixture('no');
-
-        $output = $this->render(
-            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
-            . ' data-namespace-typo3-fluid="true"><i:image src="' . $referenceUid . '"'
-            . ' treatIdAsReference="1" aspectRatio="16:9" alt="A hero" priority="1"/></html>'
-        );
-
-        self::assertStringNotContainsString('fetchpriority="high"', $output);
-        self::assertStringContainsString('loading="lazy"', $output);
-    }
-
-    public function testFileReferencePriorityAutoLeavesTheTemplateDefaultUntouched(): void
-    {
-        $referenceUid = $this->importReferenceFixture('auto');
+        // The template wins: priority="1" cannot be demoted by an editor.
+        $referenceUid = $this->importReferenceFixture(0);
 
         $output = $this->render(
             '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
@@ -520,10 +507,23 @@ final class ImageViewHelperTest extends FunctionalTestCase
         self::assertStringContainsString('loading="eager"', $output);
     }
 
-    public function testFileReferenceWithoutAnExplicitPriorityColumnBehavesLikeAuto(): void
+    public function testToggleOffAndTemplatePriorityZeroStaysLazy(): void
     {
-        // No `imaginator_priority` in the INSERT: the column's own `DEFAULT 'auto'` applies,
-        // which must behave identically to an explicit `auto`.
+        $referenceUid = $this->importReferenceFixture(0);
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $referenceUid . '"'
+            . ' treatIdAsReference="1" aspectRatio="16:9" alt="A hero" priority="0"/></html>'
+        );
+
+        self::assertStringNotContainsString('fetchpriority="high"', $output);
+        self::assertStringContainsString('loading="lazy"', $output);
+    }
+
+    public function testFileReferenceWithTheColumnDefaultStaysLazy(): void
+    {
+        // No `imaginator_priority` in the INSERT: the column default (0, toggle off) applies.
         $referenceUid = $this->importReferenceFixture(null);
 
         $output = $this->render(

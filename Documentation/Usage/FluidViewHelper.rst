@@ -96,9 +96,10 @@ Arguments
     *   -   ``priority``
         -   bool
         -   ``false``
-        -   Mark as the LCP image (see :ref:`usage-priority`). May be
-            overridden per usage by the FileReference's :guilabel:`LCP priority`
-            field (see :ref:`usage-priority-override`).
+        -   Mark as the LCP image (see :ref:`usage-priority`). ``1`` is always
+            enforced; unset or ``0`` lets the FileReference's
+            :guilabel:`LCP priority` toggle decide (see
+            :ref:`usage-priority-override`).
 
 :html:`width` and :html:`height` are always emitted from the largest rung, so
 there is zero layout shift.
@@ -152,31 +153,44 @@ This satisfies Lighthouse's *LCP request is discoverable*, *not lazily loaded*
 and *fetchpriority should be applied* audits.
 
 ..  important::
-    Use :html:`priority="1"` on the single most important above-the-fold image.
+    Use :html:`priority="1"` only for images that are visible above the fold,
+    usually one hero image, or a few small ones that share the first viewport.
+    Every priority image is preloaded and fetched with high priority, so each
+    additional one takes bandwidth from the others.
 
 ..  _usage-priority-override:
 
-Per-usage override
--------------------
+Per-usage editor toggle
+-----------------------
 
-The :html:`priority` argument above is the **template's** default — the same
-partial is typically reused for every image in a list of content elements, so
-it cannot know which instance ends up first on a given page. A FileReference
-carries its own :guilabel:`LCP priority` field (:guilabel:`Auto` / :guilabel:`Yes`
-/ :guilabel:`No`, in the image overlay palette next to :guilabel:`Crop`) so an
-editor can flag the actual LCP image per page without touching the template:
+The same partial is typically reused for every image in a list of content
+elements, so the template cannot always know which instance ends up first on a
+given page. A FileReference therefore carries an :guilabel:`LCP priority`
+toggle (in the image overlay palette next to :guilabel:`Crop`), so an editor
+can flag the actual LCP image per page without touching the template.
 
-*   :guilabel:`Auto` (default): the template's :html:`priority` argument is
-    used unchanged.
-*   :guilabel:`Yes` / :guilabel:`No`: always wins, regardless of what the
-    template passed.
+The template wins:
+
+*   :html:`priority="1"`: always a priority image; the toggle is ignored.
+*   :html:`priority` unset or ``0``: the editor's toggle decides (off: lazy,
+    on: priority).
+
+An editor can add priority images but never demote one the template enforces.
 
 The field lives on :sql:`sys_file_reference` — the per-usage row, not the file
 — so the same image can be the priority image in one placement and a lazy
-below-the-fold image in another, and a multi-image field (e.g. a gallery) can
-flag exactly one of its images without ambiguity.
+below-the-fold image in another, and each image of a multi-image field (e.g. a
+gallery) is flagged on its own. Translations keep their own value by default;
+an editor can switch the field to follow the default language.
 
 ..  note::
-    The override only applies to the ``image``/FileReference call form. A
-    ``src``-only call (plain file UID or path) has no reference row to read,
-    so the template's :html:`priority` argument is always used as-is.
+    The toggle applies whenever the image resolves to a FileReference:
+    :html:`image="{reference}"`, or :html:`src` with
+    :html:`treatIdAsReference="1"`. A plain file (UID or path) has no
+    reference row to read, so the template's :html:`priority` argument is
+    always used as-is.
+
+..  note::
+    The field is an exclude field: non-admin editors see it once an
+    administrator allows it for their backend user group
+    (:guilabel:`Allowed excludefields`).

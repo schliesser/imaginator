@@ -6,32 +6,23 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
 defined('TYPO3') or die();
 
-// Per-usage override of the ViewHelper's `priority` argument (LCP): `auto` leaves the template's
-// value untouched, `yes`/`no` always win over it. Lives on the reference (not the file or the
-// content element) because a gallery can hold several images in one field, and priority never
-// applies to more than one of them at once (see ImageViewHelper::resolvePriority()).
+// Per-usage LCP toggle: lets an editor make this image a priority image. The template wins: its
+// `priority="1"` is always enforced, so an editor can add priority images but never demote one (see
+// ImageViewHelper::resolvePriority()). Lives on the reference (not the file or the content element):
+// the same image can be the LCP image in one placement and below the fold in another, and in a
+// multi-image field each image is flagged on its own. A translation may differ (other images, another
+// layout), or follow the default language.
 $GLOBALS['TCA']['sys_file_reference']['columns']['imaginator_priority'] = [
     'exclude' => true,
     'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority',
     'description' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.description',
     'config' => [
-        'type' => 'select',
-        'renderType' => 'selectSingle',
-        'items' => [
-            [
-                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.auto',
-                'value' => 'auto',
-            ],
-            [
-                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.yes',
-                'value' => 'yes',
-            ],
-            [
-                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.no',
-                'value' => 'no',
-            ],
+        'type' => 'check',
+        'renderType' => 'checkboxToggle',
+        'default' => 0,
+        'behaviour' => [
+            'allowLanguageSynchronization' => true,
         ],
-        'default' => 'auto',
     ],
 ];
 

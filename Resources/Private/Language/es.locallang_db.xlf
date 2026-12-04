@@ -16,20 +16,8 @@
         <target>Prioridad LCP</target>
       </trans-unit>
       <trans-unit id="sys_file_reference.imaginator_priority.description" resname="sys_file_reference.imaginator_priority.description" approved="yes">
-        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
-        <target>Sobrescribe el argumento priority (LCP) de la plantilla para esta imagen. «Automático» no modifica el valor de la plantilla; «Sí» y «No» siempre prevalecen.</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.auto" resname="sys_file_reference.imaginator_priority.auto" approved="yes">
-        <source>Auto (use template default)</source>
-        <target>Automático (usar el valor de la plantilla)</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.yes" resname="sys_file_reference.imaginator_priority.yes" approved="yes">
-        <source>Yes</source>
-        <target>Sí</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.no" resname="sys_file_reference.imaginator_priority.no" approved="yes">
-        <source>No</source>
-        <target>No</target>
+        <source>Loads this image with high priority (LCP): no lazy loading, preloaded in the page head. Use it only for images visible above the fold. A template that sets priority itself always wins.</source>
+        <target>Carga esta imagen con prioridad alta (LCP): sin carga diferida y precargada en la cabecera de la página. Úsalo solo para imágenes visibles sin desplazarse. Si la plantilla define la prioridad, esta siempre prevalece.</target>
       </trans-unit>
     </body>
   </file>

@@ -45,7 +45,8 @@ A backend **aspect-ratio field** per content element lets editors pick the
 framing once **per breakpoint** and get **uniform, consistent images** across
 every image of that content element, with no ragged grids from mismatched
 upload dimensions. Crop and focus area are honored, so the chosen subject stays
-in frame at every size.
+in frame at every size. An :ref:`LCP priority toggle <usage-priority-override>`
+per image flags the above-the-fold image of a page for faster loading.
 
 For developers
 ==============

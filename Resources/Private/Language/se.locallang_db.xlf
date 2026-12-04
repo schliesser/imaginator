@@ -16,20 +16,8 @@
         <target>LCP-prioritet</target>
       </trans-unit>
       <trans-unit id="sys_file_reference.imaginator_priority.description" resname="sys_file_reference.imaginator_priority.description" approved="yes">
-        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
-        <target>Åsidosätter mallens priority-argument (LCP) för den här bilden. "Auto" lämnar mallens värde oförändrat; "Ja" och "Nej" vinner alltid.</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.auto" resname="sys_file_reference.imaginator_priority.auto" approved="yes">
-        <source>Auto (use template default)</source>
-        <target>Auto (använd mallens värde)</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.yes" resname="sys_file_reference.imaginator_priority.yes" approved="yes">
-        <source>Yes</source>
-        <target>Ja</target>
-      </trans-unit>
-      <trans-unit id="sys_file_reference.imaginator_priority.no" resname="sys_file_reference.imaginator_priority.no" approved="yes">
-        <source>No</source>
-        <target>Nej</target>
+        <source>Loads this image with high priority (LCP): no lazy loading, preloaded in the page head. Use it only for images visible above the fold. A template that sets priority itself always wins.</source>
+        <target>Laddar den här bilden med hög prioritet (LCP): ingen lazy loading, förladdas i sidhuvudet. Använd det bara för bilder som syns utan att scrolla. En mall som själv sätter prioriteten vinner alltid.</target>
       </trans-unit>
     </body>
   </file>

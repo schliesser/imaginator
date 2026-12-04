@@ -8,7 +8,8 @@ correctly-sized image in a single request.
 **For editors.** A backend **aspect-ratio field** per content element lets editors pick the framing
 once — **per breakpoint** — and get **uniform, consistent images** across every element of that type,
 no more ragged grids from mismatched upload dimensions. Crop and focus area are honored, so the
-chosen subject stays in frame at every size.
+chosen subject stays in frame at every size. An **LCP priority** toggle per image flags the
+above-the-fold image of a page for faster loading.
 
 ![Aspect-ratio field in the backend](Documentation/Images/AspectRatioField.png)
 
@@ -85,7 +86,7 @@ Declare the ViewHelper namespace once per template and call `<i:image>`:
 | `cropVariant` | string | `default` | FAL crop variant to use |
 | `alt` | string | `''` | Alternative text |
 | `class` | string | – | CSS class on the `<img>` |
-| `priority` | bool | `false` | Mark as the LCP image (see below) |
+| `priority` | bool | `false` | Mark as the LCP image (see below). `1` is always enforced; unset/`0` lets the reference's **LCP priority** toggle decide |
 
 `width`/`height` are always emitted from the largest rung, so there is zero layout shift.
 
@@ -109,7 +110,15 @@ preload matches any device — unlike `<source>`s, every matching preload would 
 On screens denser than `dprCap` (default 3) the explicit `sizes` is scaled down in 0.5dppx bands
 (e.g. `(min-resolution:2.25dppx) 89vw` at cap 2), so the browser picks the width as if at the cap
 instead of at the device's real density. This satisfies Lighthouse's "LCP request is discoverable",
-"not lazily loaded" and "fetchpriority should be applied" audits. Use it on **one** image per page.
+"not lazily loaded" and "fetchpriority should be applied" audits. Use it only for images visible
+above the fold, usually one hero image, or a few small ones that share the first viewport: each
+additional priority image takes bandwidth from the others.
+
+**Editor toggle.** A shared partial cannot know which instance ends up first on a page, so each
+file reference carries an **LCP priority** toggle (image overlay palette, next to Crop). The
+template wins: `priority="1"` is always enforced; with `priority` unset or `0` the editor's toggle
+decides. It applies whenever the image resolves to a reference (`image="{reference}"` or `src` with
+`treatIdAsReference="1"`), is an exclude field, and can follow the default language.
 
 ### `sizes="auto"` and the Safari polyfill
 

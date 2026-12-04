@@ -116,7 +116,10 @@ Data flow and the seams that hold it together:
 4. **Rendering** (`Rendering/PictureRenderer` ← `ViewHelpers/ImageViewHelper`) — single ratio → `<img>`
    with the ladder; multiple per-breakpoint ratios → `<picture>` with one `<source media>` per breakpoint,
    each its own ladder. `width`/`height` from the largest rung guarantees zero CLS. `priority` images
-   drop `loading=lazy`, get `fetchpriority="high"` + explicit `sizes`, and (later) a preload `<head>` link.
+   drop `loading=lazy`, get `fetchpriority="high"` + explicit `sizes`, and a preload `<head>` link.
+   The template wins: `priority="1"` is always enforced; with `priority` unset/0 a FileReference's
+   `imaginator_priority` toggle decides (editors can add priority images, never demote one).
+   `ImageViewHelper::resolvePriority()` resolves it, so `PictureRenderer` only ever sees a bool.
 
 5. **Configuration** (`Configuration/Settings` reading **instance-wide Extension Configuration** —
    `ext_conf_template.txt` via `SettingsFactory`, no Site Set or TypoScript involved): ladder rungs,
