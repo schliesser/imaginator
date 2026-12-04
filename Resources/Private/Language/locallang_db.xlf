@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
-  <file source-language="en" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-06-13T00:00:00Z" product-name="imaginator">
+  <file source-language="en" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-12-04T00:00:00Z" product-name="imaginator">
     <header/>
     <body>
       <trans-unit id="tt_content.aspect_ratio" resname="tt_content.aspect_ratio">
@@ -8,6 +8,21 @@
       </trans-unit>
       <trans-unit id="tt_content.aspect_ratio.description" resname="tt_content.aspect_ratio.description">
         <source>Per-breakpoint aspect ratios applied to all images in this element. Empty = original / crop ratio.</source>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority" resname="sys_file_reference.tx_imaginator_priority">
+        <source>LCP priority</source>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.description" resname="sys_file_reference.tx_imaginator_priority.description">
+        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.auto" resname="sys_file_reference.tx_imaginator_priority.auto">
+        <source>Auto (use template default)</source>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.yes" resname="sys_file_reference.tx_imaginator_priority.yes">
+        <source>Yes</source>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.no" resname="sys_file_reference.tx_imaginator_priority.no">
+        <source>No</source>
       </trans-unit>
     </body>
   </file>
