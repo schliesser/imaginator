@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Schliesser\Imaginator\Tests\Functional\Lqip;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Schliesser\Imaginator\Lqip\PlaceholderRaster;
 use Schliesser\Imaginator\Tests\Functional\UsesImageProcessing;
 use TYPO3\CMS\Core\Resource\File;
@@ -69,9 +70,9 @@ final class PlaceholderRasterTest extends FunctionalTestCase
             ->select(['width', 'height'], 'sys_file_processedfile', ['original' => $original->getUid()])
             ->fetchAssociative();
         self::assertIsArray($row, 'expected a processed derivative for the placeholder');
-        // The 400 px detection derivative, not the 4000 px original.
-        self::assertLessThanOrEqual(400, (int) $row['width']);
-        self::assertLessThanOrEqual(400, (int) $row['height']);
+        // A placeholder-sized derivative, not the 4000 px original (and no larger detection copy).
+        self::assertLessThanOrEqual(100, (int) $row['width']);
+        self::assertLessThanOrEqual(100, (int) $row['height']);
     }
 
     public function testLoadsFormatsGdCannotDecodeNatively(): void
@@ -91,11 +92,12 @@ final class PlaceholderRasterTest extends FunctionalTestCase
         );
     }
 
-    public function testDetectsSmallTransparentCornersOfALargeSource(): void
+    public function testDetectsTransparentCornersOfALargeSource(): void
     {
-        // Rounded screenshot corners: a few transparent pixels per corner on a 4000 px source would
-        // average away in a 100 px derivative; detection must still see them.
-        $file = $this->generatedPng('rounded-corners.png', 4000, 3000, cornerRadius: 8);
+        // Rounded corners that cover at least a few pixels of the 100 px derivative are detected.
+        // Tinier details (an 8 px radius on a 4000 px source) average away at that size; editors switch
+        // the placeholder off per file for those (issue #20).
+        $file = $this->generatedPng('rounded-corners.png', 4000, 3000, cornerRadius: 200);
 
         self::assertNull(GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file));
     }
@@ -109,6 +111,60 @@ final class PlaceholderRasterTest extends FunctionalTestCase
 
         self::assertInstanceOf(\GdImage::class, $image);
         self::assertSame(100, imagesx($image));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function alphaCapableFormats(): iterable
+    {
+        yield 'WebP' => ['webp'];
+        yield 'AVIF' => ['avif'];
+        yield 'GIF' => ['gif'];
+    }
+
+    #[DataProvider('alphaCapableFormats')]
+    public function testDetectsTransparencyInOtherFormats(string $format): void
+    {
+        self::assertNull(
+            GeneralUtility::makeInstance(PlaceholderRaster::class)->load($this->generatedImage('cutout.' . $format, transparent: true))
+        );
+    }
+
+    #[DataProvider('alphaCapableFormats')]
+    public function testLoadsOpaqueImagesInOtherFormats(string $format): void
+    {
+        self::assertInstanceOf(
+            \GdImage::class,
+            GeneralUtility::makeInstance(PlaceholderRaster::class)->load($this->generatedImage('opaque.' . $format, transparent: false))
+        );
+    }
+
+    /** A 800x600 image (format from the extension) whose left half is fully transparent, or opaque. */
+    private function generatedImage(string $name, bool $transparent): File
+    {
+        $format = pathinfo($name, PATHINFO_EXTENSION);
+        if ($format === 'avif' && !function_exists('imageavif')) {
+            self::markTestSkipped('GD without AVIF support');
+        }
+        $image = imagecreatetruecolor(800, 600);
+        self::assertInstanceOf(\GdImage::class, $image);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefilledrectangle($image, 0, 0, 799, 599, (int) imagecolorallocatealpha($image, 51, 102, 170, 0));
+        if ($transparent) {
+            $clear = (int) imagecolorallocatealpha($image, 0, 0, 0, 127);
+            imagefilledrectangle($image, 0, 0, 399, 599, $clear);
+            imagecolortransparent($image, $clear);
+        }
+        GeneralUtility::mkdir_deep($this->instancePath . '/fileadmin/');
+        $path = $this->instancePath . '/fileadmin/' . $name;
+        match ($format) {
+            'webp' => imagewebp($image, $path, 80),
+            'avif' => imageavif($image, $path, 60),
+            'gif' => imagegif($image, $path),
+            default => self::fail('unsupported test format ' . $format),
+        };
+
+        return $this->indexedFile($name);
     }
 
     /**

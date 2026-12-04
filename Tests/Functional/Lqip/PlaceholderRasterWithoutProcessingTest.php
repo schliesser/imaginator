@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Schliesser\Imaginator\Tests\Functional\Lqip;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Schliesser\Imaginator\Lqip\PlaceholderRaster;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -49,6 +50,77 @@ final class PlaceholderRasterWithoutProcessingTest extends FunctionalTestCase
         self::assertInstanceOf(\GdImage::class, $image);
         self::assertSame(100, imagesx($image));
         self::assertSame(75, imagesy($image));
+    }
+
+    public function testDetectsFaintTransparencyOfADirectlyDecodedOriginal(): void
+    {
+        // Same rule as for the processed derivative: the original is scaled to the 100 px raster and
+        // every pixel is checked, so even a uniformly faint transparency counts.
+        $file = $this->solidPng('faint.png', alpha: 10);
+
+        self::assertNull(GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function alphaCapableFormats(): iterable
+    {
+        yield 'WebP' => ['webp'];
+        yield 'AVIF' => ['avif'];
+        yield 'GIF' => ['gif'];
+    }
+
+    #[DataProvider('alphaCapableFormats')]
+    public function testDetectsTransparencyInOtherFormatsDecodedDirectly(string $format): void
+    {
+        if ($format === 'avif' && !function_exists('imageavif')) {
+            self::markTestSkipped('GD without AVIF support');
+        }
+        $storage = $this->storage();
+        $image = imagecreatetruecolor(800, 600);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefilledrectangle($image, 0, 0, 799, 599, (int) imagecolorallocatealpha($image, 51, 102, 170, 0));
+        $clear = (int) imagecolorallocatealpha($image, 0, 0, 0, 127);
+        imagefilledrectangle($image, 0, 0, 399, 599, $clear);
+        imagecolortransparent($image, $clear);
+        $path = $this->instancePath . '/fileadmin/cutout.' . $format;
+        match ($format) {
+            'webp' => imagewebp($image, $path, 80),
+            'avif' => imageavif($image, $path, 60),
+            'gif' => imagegif($image, $path),
+            default => self::fail('unsupported test format ' . $format),
+        };
+        $file = $storage->getFile('cutout.' . $format);
+        self::assertInstanceOf(File::class, $file);
+
+        self::assertNull(GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file));
+    }
+
+    public function testLoadsAnOpaqueOriginalWithAlphaChannel(): void
+    {
+        $image = GeneralUtility::makeInstance(PlaceholderRaster::class)->load($this->solidPng('opaque.png', alpha: 0));
+
+        self::assertInstanceOf(\GdImage::class, $image);
+        self::assertSame(100, imagesx($image));
+    }
+
+    /**
+     * A 2000x1500 RGBA PNG of one color with the given GD alpha (0 opaque .. 127 transparent).
+     *
+     * @param int<0, 127> $alpha
+     */
+    private function solidPng(string $name, int $alpha): File
+    {
+        $storage = $this->storage();
+        $image = imagecreatetruecolor(2000, 1500);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefilledrectangle($image, 0, 0, 1999, 1499, (int) imagecolorallocatealpha($image, 51, 102, 170, $alpha));
+        imagepng($image, $this->instancePath . '/fileadmin/' . $name);
+        $file = $storage->getFile($name);
+        self::assertInstanceOf(File::class, $file);
+
+        return $file;
     }
 
     public function testRefusesToDecodeAnOriginalAboveThePixelBudget(): void
