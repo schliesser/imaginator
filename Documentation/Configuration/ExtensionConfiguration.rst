@@ -99,13 +99,23 @@ Settings
     Low-quality image placeholder. One of ``thumbhash``, ``dominant-color`` or
     ``none``. See :ref:`configuration-csp`.
 
-    The placeholder is computed once per file version from a small processed
-    derivative and stored in the ``imaginator_lqip`` cache (file backend,
-    ``system`` group), so page renders never decode the original image.
+    The placeholder is computed once per file version and stored as a small
+    processed file of the image (task type ``Imaginator.Lqip``, a ``.txt`` in
+    ``_processed_``). It survives cache flushes and deployments, is regenerated
+    when the original changes and is deleted with it. The ``imaginator_lqip``
+    cache sits in front of it, so a warm render is one cache read per image; a
+    flushed cache only costs one processed-file lookup per image, never a new
+    decode. "Remove processed files" (Install Tool) or
+    ``typo3 cleanup:localprocessedfiles`` removes placeholders like every
+    other derivative; they are regenerated on the next view.
 
     *   Images with transparent pixels get no placeholder, since it would shine
-        through them. This includes small transparent areas such as rounded
-        screenshot corners.
+        through them. Detection runs on a 100 px derivative, so tiny transparent
+        details of a large image (thin rounded screenshot corners) can be
+        missed. JPEGs are never checked.
+    *   Editors can switch the placeholder off per file: **Disable image
+        placeholder** in the file's metadata (applies to every language). Pages
+        already in the page cache show the change once they are rendered again.
     *   The derivative is made by TYPO3's image processing, so every format the
         configured processor can read (e.g. TIFF) gets a placeholder.
     *   With image processing disabled (e.g. pure imgproxy setups), originals are

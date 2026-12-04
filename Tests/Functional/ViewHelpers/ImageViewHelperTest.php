@@ -391,6 +391,30 @@ final class ImageViewHelperTest extends FunctionalTestCase
         self::assertStringNotContainsString('background-image:url(data:', $rules);
     }
 
+    public function testEditorCanSwitchThePlaceholderOffPerFile(): void
+    {
+        // Issue #20: a checkbox in the file's metadata (e.g. for transparent details the detection
+        // misses, or a blur that looks bad) drops the placeholder without touching what is stored.
+        $fileUid = $this->importFixture();
+        $metaData = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($fileUid)->getMetaData();
+        $metaData->offsetSet('imaginator_lqip_disabled', 1);
+        $metaData->save();
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $fileUid . '"'
+            . ' aspectRatio="16:9" alt="A hero"/></html>'
+        );
+
+        self::assertStringNotContainsString('imaginator-lqip', $output);
+        $styles = GeneralUtility::makeInstance(AssetCollector::class)->getInlineStyleSheets();
+        self::assertArrayNotHasKey('imaginator-lqip', $styles);
+        // Not even looked up: a disabled placeholder costs nothing at render time.
+        $stored = $this->getConnectionPool()->getConnectionForTable('sys_file_processedfile')
+            ->count('uid', 'sys_file_processedfile', ['original' => $fileUid, 'task_type' => 'Imaginator.Lqip']);
+        self::assertSame(0, $stored);
+    }
+
     public function testPlaceholderIsStoredInThePersistentLqipCache(): void
     {
         $fileUid = $this->importFixture();

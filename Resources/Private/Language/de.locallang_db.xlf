@@ -11,6 +11,14 @@
         <source>Per-breakpoint aspect ratios applied to all images in this element. Empty = original / crop ratio.</source>
         <target>Seitenverhältnisse pro Breakpoint, angewendet auf alle Bilder in diesem Element. Leer = Original- bzw. Zuschnittverhältnis.</target>
       </trans-unit>
+      <trans-unit id="sys_file_metadata.imaginator_lqip_disabled" resname="sys_file_metadata.imaginator_lqip_disabled" approved="yes">
+        <source>Disable image placeholder</source>
+        <target>Bild-Platzhalter deaktivieren</target>
+      </trans-unit>
+      <trans-unit id="sys_file_metadata.imaginator_lqip_disabled.description" resname="sys_file_metadata.imaginator_lqip_disabled.description" approved="yes">
+        <source>Show no blurred preview or background color while this image loads, e.g. for images with small transparent areas.</source>
+        <target>Keine unscharfe Vorschau und keine Hintergrundfarbe anzeigen, während dieses Bild lädt, z. B. bei Bildern mit kleinen transparenten Bereichen.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

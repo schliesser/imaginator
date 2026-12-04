@@ -146,7 +146,11 @@ final class ImageViewHelper extends AbstractViewHelper
             alt: (string) $this->arguments['alt'],
             class: $this->arguments['class'] !== null ? (string) $this->arguments['class'] : null,
             priority: (bool) $this->arguments['priority'],
-            lqipClass: $this->registerLqip($this->lqipFactory->get($settings->lqip)->generate($original)),
+            // Editors can switch the placeholder off per file (metadata, all languages). Checked before
+            // any placeholder lookup; the metadata itself is already loaded by the crop resolution.
+            lqipClass: $original->getProperty('imaginator_lqip_disabled')
+                ? null
+                : $this->registerLqip($this->lqipFactory->get($settings->lqip)->generate($original)),
             title: $this->arguments['title'] !== null ? (string) $this->arguments['title'] : null,
             dprCap: $settings->dprCap,
         );

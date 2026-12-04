@@ -102,8 +102,12 @@ enhancement only, never load-bearing for sharpness.
    sharp image renders on top immediately, so the LQIP covers only the first few hundred ms of decode.
    Generators work on a ≤100 px raster (`PlaceholderRaster`) decoded from a small PNG derivative made
    by TYPO3's image processing — never the full-size original; without a processor the original is
-   decoded only within a pixel budget. Results are cached per file version (`CachingLqipGenerator`,
-   cache `imaginator_lqip`, keyed by kind + content SHA-1, `system` group), so renders don't recompute.
+   decoded only within a pixel budget. The result is stored per file version as a processed file
+   (FAL task `Imaginator.Lqip`: `Processing/LqipTask` + `LqipProcessor`, a `.txt` holding the inlined
+   value, empty for "none"; read by `ProcessedLqipGenerator`), so it survives cache flushes and
+   deployments. `CachingLqipGenerator` (cache `imaginator_lqip`, keyed by kind + content SHA-1,
+   `system` group) is a read-through cache in front. Editors can disable it per file
+   (`sys_file_metadata.imaginator_lqip_disabled`).
 6. **Configuration** (`Configuration/Settings` ← instance-wide Extension Configuration,
    `ext_conf_template.txt` via `SettingsFactory` — no Site Set or TypoScript): ladder rungs,
    `maxDimension`, the signing secret (derived from `encryptionKey`), formats,

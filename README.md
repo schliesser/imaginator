@@ -159,9 +159,11 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['imaginator'] = [
 | `quality.webp` | `72` | WebP quality |
 | `lqip` | `thumbhash` | Low-quality placeholder: `thumbhash`, `dominant-color` or `none` |
 
-Placeholders are computed once per file version from a small processed derivative and cached
-(`imaginator_lqip`). Transparent images get none; without TYPO3 image processing, originals above
-~16.8 megapixels get none either.
+Placeholders are computed once per file version and stored as a small processed file
+(`Imaginator.Lqip`, a `.txt` in `_processed_`), so they survive cache flushes and deployments; the
+`imaginator_lqip` cache sits in front. Transparent images get none, and editors can switch the
+placeholder off per file (**Disable image placeholder** in the file metadata). Without TYPO3 image
+processing, originals above ~16.8 megapixels get none either.
 
 The signing secret is derived from the global `encryptionKey`; when it changes, flush the frontend
 caches so re-rendered HTML carries freshly signed URLs. Settings are global by design, so the render path
