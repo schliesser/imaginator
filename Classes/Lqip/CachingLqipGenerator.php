@@ -33,8 +33,10 @@ final class CachingLqipGenerator implements LqipGeneratorInterface
     {
         try {
             return $this->lookup($file);
-        } catch (LqipUnavailable) {
-            // Already logged where it happened; not an answer, so nothing is cached.
+        } catch (LqipUnavailable $e) {
+            // Not an answer, so nothing is cached. The processor warns about the causes it sees, once;
+            // debug level keeps every cause traceable without a warning per image and render.
+            $this->logger?->debug($e->getMessage());
             return null;
         } catch (\Throwable $e) {
             $this->logger?->error('imaginator: the placeholder lookup failed; rendering without one', ['exception' => $e]);

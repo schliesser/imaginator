@@ -23,8 +23,13 @@ final class LqipProcessor implements ProcessorInterface, LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
-    /** One warning per request for an environment problem (e.g. no WebP), not one per image. */
-    private static bool $unavailableLogged = false;
+    /**
+     * One warning per cause (exception code) for an environment problem (e.g. no WebP), not one per
+     * image; a different cause in the same process still gets its own warning.
+     *
+     * @var array<int, true>
+     */
+    private static array $unavailableLogged = [];
 
     public function __construct(
         private readonly ThumbHashGenerator $thumbHash,
@@ -63,8 +68,8 @@ final class LqipProcessor implements ProcessorInterface, LoggerAwareInterface
             $target->updateWithLocalFile($temporaryFile);
             $task->setExecuted(true);
         } catch (LqipUnavailable $e) {
-            if (!self::$unavailableLogged) {
-                self::$unavailableLogged = true;
+            if (!isset(self::$unavailableLogged[$e->getCode()])) {
+                self::$unavailableLogged[$e->getCode()] = true;
                 $this->logger?->warning($e->getMessage());
             }
             $task->setExecuted(false);

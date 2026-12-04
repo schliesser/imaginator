@@ -77,6 +77,31 @@ final class CachingLqipGeneratorTest extends TestCase
         self::assertSame(2, $inner->calls, 'retried, not cached');
     }
 
+    public function testLogsAnUnavailablePlaceholderAtDebugLevel(): void
+    {
+        // Not every cause reaches the processor's warning (e.g. a listener that makes FAL use the
+        // original), so the cause is always traceable, without a warning per image and render.
+        $inner = new class implements LqipGeneratorInterface {
+            public function generate(FileInterface $file): ?string
+            {
+                throw new LqipUnavailable('processing failed', 1764835200);
+            }
+        };
+        $logger = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $levels = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->levels[] = (string) $level;
+            }
+        };
+        $generator = new CachingLqipGenerator($inner, $this->inMemoryCache(), 'thumbhash', $logger);
+
+        self::assertNull($generator->generate($this->file(self::SHA1_A)));
+        self::assertSame(['debug'], $logger->levels);
+    }
+
     public function testAnyErrorOnlyCostsThePlaceholder(): void
     {
         // A placeholder is decoration: whatever goes wrong (lock backend, storage, cache), the image

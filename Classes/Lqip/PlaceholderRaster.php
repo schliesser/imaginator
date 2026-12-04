@@ -92,7 +92,12 @@ final class PlaceholderRaster
         $contents = $processed->getContents();
         // Only an intermediate: the placeholder itself is stored (Imaginator.Lqip), the PNG is not
         // needed again for this file version.
-        $processed->delete(true);
+        // A failed delete (driver, permissions, a listener) must not cost the raster just read: the
+        // leftover intermediate is removed with the other processed files.
+        try {
+            $processed->delete(true);
+        } catch (\Throwable) {
+        }
 
         return $contents !== '' ? $contents : null;
     }
