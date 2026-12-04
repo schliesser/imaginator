@@ -240,7 +240,11 @@ final class ImageViewHelper extends AbstractViewHelper
      */
     private function resolvePriority(bool $isReference, File|FileReference $file): bool
     {
-        $override = $isReference ? (string) $file->getProperty('imaginator_priority') : 'auto';
+        // hasProperty() first: core's FileReference::getProperty() throws for unknown keys, e.g. before
+        // the DB schema update or for a reference built from a partial row.
+        $override = $isReference && $file->hasProperty('imaginator_priority')
+            ? (string) $file->getProperty('imaginator_priority')
+            : 'auto';
 
         return match ($override) {
             'yes' => true,

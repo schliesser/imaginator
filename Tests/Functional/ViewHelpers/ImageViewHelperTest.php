@@ -11,6 +11,7 @@ use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -533,6 +534,27 @@ final class ImageViewHelperTest extends FunctionalTestCase
 
         self::assertStringNotContainsString('fetchpriority="high"', $output);
         self::assertStringContainsString('loading="lazy"', $output);
+    }
+
+    public function testFileReferenceWithoutThePriorityPropertyUsesTheTemplateValue(): void
+    {
+        // Before the DB schema update (or for a reference built from a partial row) the property is
+        // missing, and core's FileReference::getProperty() throws for unknown keys. Rendering must not.
+        $referenceUid = $this->importReferenceFixture(null);
+        $row = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('sys_file_reference')
+            ->select(['*'], 'sys_file_reference', ['uid' => $referenceUid])->fetchAssociative();
+        self::assertIsArray($row);
+        unset($row['imaginator_priority']);
+        $reference = new FileReference($row);
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image image="{reference}"'
+            . ' aspectRatio="16:9" alt="A hero" priority="1"/></html>',
+            ['reference' => $reference],
+        );
+
+        self::assertStringContainsString('fetchpriority="high"', $output);
     }
 
     public function testPlainFileWithoutAReferenceAlwaysUsesTheTemplateValue(): void
