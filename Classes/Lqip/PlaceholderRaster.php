@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Schliesser\Imaginator\Lqip;
 
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\FileProcessingAspect;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Loads the small (≤100 px) GD raster the placeholder generators work on — or null when the source
@@ -49,7 +52,7 @@ final class PlaceholderRaster
         }
 
         $raster = $this->downscale($image);
-        if ($this->mayBeTransparent($file, $contents) && ImageTransparency::isPresent($raster)) {
+        if ($this->mayBeTransparent($contents) && ImageTransparency::isPresent($raster)) {
             return null;
         }
 
@@ -62,11 +65,24 @@ final class PlaceholderRaster
             return null;
         }
 
-        $processed = $file->process(ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, [
-            'maxWidth' => self::MAX_DIMENSION,
-            'maxHeight' => self::MAX_DIMENSION,
-            'fileExtension' => 'png',
-        ]);
+        // Processed now, never deferred: in the backend, core's DeferredBackendImageProcessor would
+        // only register the derivative and leave the file to a later request.
+        $context = GeneralUtility::makeInstance(Context::class);
+        // No aspect means "defer" in the backend, so that is what gets restored.
+        $previous = $context->hasAspect('fileProcessing') ? $context->getAspect('fileProcessing') : new FileProcessingAspect();
+        $context->setAspect('fileProcessing', new FileProcessingAspect(false));
+        try {
+            $processed = $file->process(ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, [
+                'maxWidth' => self::MAX_DIMENSION,
+                'maxHeight' => self::MAX_DIMENSION,
+                'fileExtension' => 'png',
+                // Makes the configuration (and so the processed file) the placeholder's own: deleting it
+                // below never removes an identical derivative a template uses.
+                'imaginator' => 'lqip',
+            ]);
+        } finally {
+            $context->setAspect('fileProcessing', $previous);
+        }
 
         // Processing disabled/failed, or the original is already small enough to be used as-is.
         if ($processed->usesOriginalFile() || !$processed->isProcessed()) {
@@ -74,6 +90,9 @@ final class PlaceholderRaster
         }
 
         $contents = $processed->getContents();
+        // Only an intermediate: the placeholder itself is stored (Imaginator.Lqip), the PNG is not
+        // needed again for this file version.
+        $processed->delete(true);
 
         return $contents !== '' ? $contents : null;
     }
@@ -95,10 +114,13 @@ final class PlaceholderRaster
         return $contents;
     }
 
-    /** Cheap pre-check without touching pixels: JPEGs and PNGs without alpha are opaque. */
-    private function mayBeTransparent(FileInterface $file, string $contents): bool
+    /**
+     * Cheap pre-check on the decoded bytes (not the indexed MIME type, which can be wrong): JPEGs and
+     * PNGs without alpha are opaque.
+     */
+    private function mayBeTransparent(string $contents): bool
     {
-        if ($file->getMimeType() === 'image/jpeg') {
+        if (str_starts_with($contents, "\xFF\xD8\xFF")) {
             return false;
         }
 

@@ -6,8 +6,11 @@ namespace Schliesser\Imaginator\Tests\Unit\Lqip;
 
 use PHPUnit\Framework\TestCase;
 use Schliesser\Imaginator\Lqip\CachingLqipGenerator;
+use Schliesser\Imaginator\Lqip\LqipGeneratorInterface;
+use Schliesser\Imaginator\Lqip\LqipUnavailable;
 use Schliesser\Imaginator\Tests\Unit\Lqip\Fixtures\CountingLqipGenerator;
 use Schliesser\Imaginator\Tests\Unit\Lqip\Fixtures\UsesInMemoryCache;
+use Psr\Log\AbstractLogger;
 use TYPO3\CMS\Core\Resource\FileInterface;
 
 /**
@@ -52,6 +55,51 @@ final class CachingLqipGeneratorTest extends TestCase
         self::assertNull($generator->generate($this->file(self::SHA1_A)));
         self::assertNull($generator->generate($this->file(self::SHA1_A)));
         self::assertSame(1, $inner->calls);
+    }
+
+    public function testDoesNotCacheAFailedGeneration(): void
+    {
+        // A failure (processing error, no WebP support, a concurrent request deleting the intermediate)
+        // is no answer: caching it would hide the placeholder until the system cache is flushed.
+        $inner = new class implements LqipGeneratorInterface {
+            public int $calls = 0;
+
+            public function generate(FileInterface $file): ?string
+            {
+                $this->calls++;
+                throw new LqipUnavailable('processing failed', 1764835200);
+            }
+        };
+        $generator = new CachingLqipGenerator($inner, $this->inMemoryCache(), 'thumbhash');
+
+        self::assertNull($generator->generate($this->file(self::SHA1_A)));
+        self::assertNull($generator->generate($this->file(self::SHA1_A)));
+        self::assertSame(2, $inner->calls, 'retried, not cached');
+    }
+
+    public function testAnyErrorOnlyCostsThePlaceholder(): void
+    {
+        // A placeholder is decoration: whatever goes wrong (lock backend, storage, cache), the image
+        // still renders, without a placeholder, and the error is logged.
+        $inner = new class implements LqipGeneratorInterface {
+            public function generate(FileInterface $file): ?string
+            {
+                throw new \RuntimeException('storage offline', 1764835203);
+            }
+        };
+        $logger = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $levels = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->levels[] = (string) $level;
+            }
+        };
+        $generator = new CachingLqipGenerator($inner, $this->inMemoryCache(), 'thumbhash', $logger);
+
+        self::assertNull($generator->generate($this->file(self::SHA1_A)));
+        self::assertSame(['error'], $logger->levels);
     }
 
     public function testRecomputesWhenTheFileContentChanges(): void

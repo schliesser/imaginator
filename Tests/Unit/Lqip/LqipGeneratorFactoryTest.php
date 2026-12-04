@@ -6,13 +6,12 @@ namespace Schliesser\Imaginator\Tests\Unit\Lqip;
 
 use PHPUnit\Framework\TestCase;
 use Schliesser\Imaginator\Lqip\CachingLqipGenerator;
-use Schliesser\Imaginator\Lqip\DominantColorGenerator;
 use Schliesser\Imaginator\Lqip\LqipGeneratorFactory;
 use Schliesser\Imaginator\Lqip\NullLqipGenerator;
-use Schliesser\Imaginator\Lqip\PlaceholderRaster;
-use Schliesser\Imaginator\Lqip\ThumbHashGenerator;
 use Schliesser\Imaginator\Tests\Unit\Lqip\Fixtures\UsesInMemoryCache;
+use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Locking\LockFactory;
 use TYPO3\CMS\Core\Resource\FileInterface;
 
 final class LqipGeneratorFactoryTest extends TestCase
@@ -24,10 +23,10 @@ final class LqipGeneratorFactoryTest extends TestCase
     private function factory(?FrontendInterface $cache = null): LqipGeneratorFactory
     {
         return new LqipGeneratorFactory(
-            new ThumbHashGenerator(new PlaceholderRaster()),
-            new DominantColorGenerator(new PlaceholderRaster()),
             new NullLqipGenerator(),
             $cache ?? $this->inMemoryCache(),
+            new LockFactory(),
+            new NullLogger(),
         );
     }
 

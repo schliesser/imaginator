@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Schliesser\Imaginator\Lqip;
 
+use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Resource\FileInterface;
 
@@ -21,9 +22,27 @@ final class CachingLqipGenerator implements LqipGeneratorInterface
         private readonly LqipGeneratorInterface $inner,
         private readonly FrontendInterface $cache,
         private readonly string $kind,
+        private readonly ?LoggerInterface $logger = null,
     ) {}
 
+    /**
+     * Never throws: a placeholder is decoration, so whatever goes wrong (processing, lock backend,
+     * storage, cache) the image still renders, without one, and the next render tries again.
+     */
     public function generate(FileInterface $file): ?string
+    {
+        try {
+            return $this->lookup($file);
+        } catch (LqipUnavailable) {
+            // Already logged where it happened; not an answer, so nothing is cached.
+            return null;
+        } catch (\Throwable $e) {
+            $this->logger?->error('imaginator: the placeholder lookup failed; rendering without one', ['exception' => $e]);
+            return null;
+        }
+    }
+
+    private function lookup(FileInterface $file): ?string
     {
         $identifier = $this->kind . '_' . $file->getSha1();
         $cached = $this->cache->get($identifier);

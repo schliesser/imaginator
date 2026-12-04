@@ -34,7 +34,7 @@ $container = Bootstrap::init($classLoader);
 Bootstrap::initializeBackendUser(CommandLineUserAuthentication::class);
 $GLOBALS['BE_USER']->authenticate();
 
-$rounds = max(1, (int)($argv[1] ?? 5));
+$rounds = max(1, (int) ($argv[1] ?? 5));
 $kind = $argv[2] ?? 'thumbhash';
 
 $storage = $container->get(StorageRepository::class)->getDefaultStorage();
@@ -64,7 +64,7 @@ $measure = static function (callable $prepare) use ($files, $generator, $rounds)
             $start = hrtime(true);
             $value = $generator->generate($file);
             $total += (hrtime(true) - $start) / 1e6;
-            $bytes += strlen((string)$value);
+            $bytes += strlen((string) $value);
         }
         $totals[] = $total;
     }

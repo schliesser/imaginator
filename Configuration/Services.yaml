@@ -11,6 +11,7 @@ services:
       - '../Classes/DependencyInjection/'
       - '../Classes/Dto/'
       - '../Classes/Ladder/Rung.php'
+      - '../Classes/Lqip/Processing/LqipTask.php'
 
   # Services whose constructors take scalar configuration are built via the factory.
   Schliesser\Imaginator\UrlBuilder\LocalAsyncUrlBuilder:
@@ -39,6 +40,10 @@ services:
     class: TYPO3\CMS\Core\Cache\Frontend\FrontendInterface
     factory: ['@TYPO3\CMS\Core\Cache\CacheManager', 'getCache']
     arguments: ['imaginator_lqip']
+
+  # FAL instantiates processors with makeInstance(): public, so it gets the DI-built instance.
+  Schliesser\Imaginator\Lqip\Processing\LqipProcessor:
+    public: true
 
   Schliesser\Imaginator\Lqip\LqipGeneratorFactory:
     public: true # also fetched by Build/Scripts/lqip-benchmark.php

@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Schliesser\Imaginator\Lqip\PlaceholderRaster;
 use Schliesser\Imaginator\Tests\Functional\UsesImageProcessing;
 use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -60,19 +61,35 @@ final class PlaceholderRasterTest extends FunctionalTestCase
         self::assertSame(75, imagesy($image));
     }
 
-    public function testDecodesFromAProcessedDerivativeNotTheOriginal(): void
+    public function testDropsItsIntermediateDerivative(): void
     {
+        // The raster is decoded from a processed PNG (see the TIFF test); that PNG is only an
+        // intermediate of the stored placeholder and must not stay in _processed_.
         $original = $this->fixtureFile('source-4000.jpg');
 
         GeneralUtility::makeInstance(PlaceholderRaster::class)->load($original);
 
-        $row = $this->getConnectionPool()->getConnectionForTable('sys_file_processedfile')
-            ->select(['width', 'height'], 'sys_file_processedfile', ['original' => $original->getUid()])
-            ->fetchAssociative();
-        self::assertIsArray($row, 'expected a processed derivative for the placeholder');
-        // A placeholder-sized derivative, not the 4000 px original (and no larger detection copy).
-        self::assertLessThanOrEqual(100, (int) $row['width']);
-        self::assertLessThanOrEqual(100, (int) $row['height']);
+        $rows = $this->getConnectionPool()->getConnectionForTable('sys_file_processedfile')
+            ->count('uid', 'sys_file_processedfile', ['original' => $original->getUid()]);
+        self::assertSame(0, $rows);
+        self::assertSame([], glob($this->instancePath . '/fileadmin/_processed_/*/*/csm_source-4000_*') ?: []);
+    }
+
+    public function testKeepsAnIdenticalDerivativeThatSomethingElseUses(): void
+    {
+        // A template may render the very same 100 px PNG (f:image maxWidth=100 ...): only the
+        // placeholder's own intermediate is dropped.
+        $original = $this->fixtureFile('source-4000.jpg');
+        $shared = $original->process(ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, [
+            'maxWidth' => 100,
+            'maxHeight' => 100,
+            'fileExtension' => 'png',
+        ]);
+        self::assertTrue($shared->exists());
+
+        GeneralUtility::makeInstance(PlaceholderRaster::class)->load($original);
+
+        self::assertTrue($shared->exists());
     }
 
     public function testLoadsFormatsGdCannotDecodeNatively(): void
