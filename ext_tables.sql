@@ -3,5 +3,5 @@ CREATE TABLE tt_content (
 );
 
 CREATE TABLE sys_file_reference (
-    tx_imaginator_priority varchar(5) DEFAULT 'auto' NOT NULL
+    imaginator_priority varchar(5) DEFAULT 'auto' NOT NULL
 );

@@ -70,7 +70,7 @@ final class ImageViewHelperTest extends FunctionalTestCase
 
     /**
      * Imports the fixture and wraps it in a `sys_file_reference` row so the ViewHelper's
-     * reference-only `tx_imaginator_priority` override is reachable (`src` + `treatIdAsReference`).
+     * reference-only `imaginator_priority` override is reachable (`src` + `treatIdAsReference`).
      * `$priorityOverride` of `null` omits the column from the INSERT, exercising the DB-level
      * `DEFAULT 'auto'` rather than an explicit value.
      */
@@ -85,7 +85,7 @@ final class ImageViewHelperTest extends FunctionalTestCase
             'fieldname' => 'image',
         ];
         if ($priorityOverride !== null) {
-            $row['tx_imaginator_priority'] = $priorityOverride;
+            $row['imaginator_priority'] = $priorityOverride;
         }
         $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('sys_file_reference');
         $connection->insert('sys_file_reference', $row);
@@ -521,7 +521,7 @@ final class ImageViewHelperTest extends FunctionalTestCase
 
     public function testFileReferenceWithoutAnExplicitPriorityColumnBehavesLikeAuto(): void
     {
-        // No `tx_imaginator_priority` in the INSERT: the column's own `DEFAULT 'auto'` applies,
+        // No `imaginator_priority` in the INSERT: the column's own `DEFAULT 'auto'` applies,
         // which must behave identically to an explicit `auto`.
         $referenceUid = $this->importReferenceFixture(null);
 

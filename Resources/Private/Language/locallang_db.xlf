@@ -15,19 +15,19 @@
       <trans-unit id="sys_file_metadata.imaginator_lqip_disabled.description" resname="sys_file_metadata.imaginator_lqip_disabled.description">
         <source>Show no blurred preview or background color while this image loads, e.g. for images with small transparent areas.</source>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority" resname="sys_file_reference.tx_imaginator_priority">
+      <trans-unit id="sys_file_reference.imaginator_priority" resname="sys_file_reference.imaginator_priority">
         <source>LCP priority</source>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.description" resname="sys_file_reference.tx_imaginator_priority.description">
+      <trans-unit id="sys_file_reference.imaginator_priority.description" resname="sys_file_reference.imaginator_priority.description">
         <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.auto" resname="sys_file_reference.tx_imaginator_priority.auto">
+      <trans-unit id="sys_file_reference.imaginator_priority.auto" resname="sys_file_reference.imaginator_priority.auto">
         <source>Auto (use template default)</source>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.yes" resname="sys_file_reference.tx_imaginator_priority.yes">
+      <trans-unit id="sys_file_reference.imaginator_priority.yes" resname="sys_file_reference.imaginator_priority.yes">
         <source>Yes</source>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.no" resname="sys_file_reference.tx_imaginator_priority.no">
+      <trans-unit id="sys_file_reference.imaginator_priority.no" resname="sys_file_reference.imaginator_priority.no">
         <source>No</source>
       </trans-unit>
     </body>

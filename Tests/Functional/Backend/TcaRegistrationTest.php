@@ -53,7 +53,7 @@ final class TcaRegistrationTest extends FunctionalTestCase
 
     public function testPriorityOverrideColumnIsRegisteredWithAutoYesNoItems(): void
     {
-        $config = $GLOBALS['TCA']['sys_file_reference']['columns']['tx_imaginator_priority']['config'] ?? null;
+        $config = $GLOBALS['TCA']['sys_file_reference']['columns']['imaginator_priority']['config'] ?? null;
         self::assertIsArray($config);
         self::assertSame('select', $config['type']);
         self::assertSame('selectSingle', $config['renderType']);
@@ -67,7 +67,7 @@ final class TcaRegistrationTest extends FunctionalTestCase
         // up on audio/video/document references where LCP priority is meaningless.
         $showitem = $GLOBALS['TCA']['sys_file_reference']['palettes']['imageoverlayPalette']['showitem'] ?? '';
         self::assertIsString($showitem);
-        self::assertStringContainsString('tx_imaginator_priority', $showitem);
+        self::assertStringContainsString('imaginator_priority', $showitem);
     }
 
     public function testDefaultCropVariantOffersAFocusAreaWithCoreAspectRatios(): void

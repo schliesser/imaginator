@@ -11,23 +11,23 @@
         <source>Per-breakpoint aspect ratios applied to all images in this element. Empty = original / crop ratio.</source>
         <target>Proporzioni per breakpoint, applicate a tutte le immagini di questo elemento. Vuoto = proporzione originale / di ritaglio.</target>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority" resname="sys_file_reference.tx_imaginator_priority" approved="yes">
+      <trans-unit id="sys_file_reference.imaginator_priority" resname="sys_file_reference.imaginator_priority" approved="yes">
         <source>LCP priority</source>
         <target>Priorità LCP</target>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.description" resname="sys_file_reference.tx_imaginator_priority.description" approved="yes">
+      <trans-unit id="sys_file_reference.imaginator_priority.description" resname="sys_file_reference.imaginator_priority.description" approved="yes">
         <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
         <target>Sovrascrive l'argomento priority (LCP) del template per questa immagine. "Automatico" non modifica il valore del template; "Sì" e "No" prevalgono sempre.</target>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.auto" resname="sys_file_reference.tx_imaginator_priority.auto" approved="yes">
+      <trans-unit id="sys_file_reference.imaginator_priority.auto" resname="sys_file_reference.imaginator_priority.auto" approved="yes">
         <source>Auto (use template default)</source>
         <target>Automatico (usa il valore del template)</target>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.yes" resname="sys_file_reference.tx_imaginator_priority.yes" approved="yes">
+      <trans-unit id="sys_file_reference.imaginator_priority.yes" resname="sys_file_reference.imaginator_priority.yes" approved="yes">
         <source>Yes</source>
         <target>Sì</target>
       </trans-unit>
-      <trans-unit id="sys_file_reference.tx_imaginator_priority.no" resname="sys_file_reference.tx_imaginator_priority.no" approved="yes">
+      <trans-unit id="sys_file_reference.imaginator_priority.no" resname="sys_file_reference.imaginator_priority.no" approved="yes">
         <source>No</source>
         <target>No</target>
       </trans-unit>

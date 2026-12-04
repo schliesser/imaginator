@@ -10,24 +10,24 @@ defined('TYPO3') or die();
 // value untouched, `yes`/`no` always win over it. Lives on the reference (not the file or the
 // content element) because a gallery can hold several images in one field, and priority never
 // applies to more than one of them at once (see ImageViewHelper::resolvePriority()).
-$GLOBALS['TCA']['sys_file_reference']['columns']['tx_imaginator_priority'] = [
+$GLOBALS['TCA']['sys_file_reference']['columns']['imaginator_priority'] = [
     'exclude' => true,
-    'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.tx_imaginator_priority',
-    'description' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.tx_imaginator_priority.description',
+    'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority',
+    'description' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.description',
     'config' => [
         'type' => 'select',
         'renderType' => 'selectSingle',
         'items' => [
             [
-                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.tx_imaginator_priority.auto',
+                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.auto',
                 'value' => 'auto',
             ],
             [
-                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.tx_imaginator_priority.yes',
+                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.yes',
                 'value' => 'yes',
             ],
             [
-                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.tx_imaginator_priority.no',
+                'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_reference.imaginator_priority.no',
                 'value' => 'no',
             ],
         ],
@@ -40,7 +40,7 @@ $GLOBALS['TCA']['sys_file_reference']['columns']['tx_imaginator_priority'] = [
 ExtensionManagementUtility::addFieldsToPalette(
     'sys_file_reference',
     'imageoverlayPalette',
-    '--linebreak--,tx_imaginator_priority',
+    '--linebreak--,imaginator_priority',
 );
 
 // Activate an editor-selectable focus area on the "default" crop variant of every file reference.
