@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Schliesser\Imaginator\Tests\Functional\Lqip;
 
 use Schliesser\Imaginator\Lqip\ThumbHashGenerator;
+use Schliesser\Imaginator\Lqip\LqipUnavailable;
 use Schliesser\Imaginator\Lqip\PlaceholderRaster;
+use Schliesser\Imaginator\Lqip\WebpPlaceholder;
 use Schliesser\Imaginator\Tests\Functional\UsesImageProcessing;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
@@ -45,24 +47,33 @@ final class ThumbHashGeneratorTest extends FunctionalTestCase
 
     public function testReturnsBase64DataUri(): void
     {
-        $uri = (new ThumbHashGenerator(new PlaceholderRaster()))
+        $uri = (new ThumbHashGenerator(new PlaceholderRaster(), new WebpPlaceholder()))
             ->generate($this->fixtureFile('source-4000.jpg'));
 
         self::assertNotNull($uri);
-        self::assertStringStartsWith('data:image/', $uri);
-        self::assertStringContainsString(';base64,', $uri);
-        // Decodes to a non-trivial raster.
-        $base64 = substr($uri, (int) strpos($uri, ';base64,') + 8);
-        $binary = base64_decode($base64, true);
-        self::assertNotFalse($binary);
-        self::assertGreaterThan(64, strlen($binary));
+        // A compact WebP (~200 bytes), not the library's ~4-6 KB uncompressed PNG (#21).
+        self::assertStringStartsWith('data:image/webp;base64,', $uri);
+        self::assertLessThanOrEqual(300, strlen($uri));
+        $image = imagecreatefromstring((string) base64_decode(substr($uri, strlen('data:image/webp;base64,')), true));
+        self::assertInstanceOf(\GdImage::class, $image);
+        self::assertLessThanOrEqual(32, max(imagesx($image), imagesy($image)));
+    }
+
+    public function testFailsInsteadOfStoringNoPlaceholderWithoutWebpSupport(): void
+    {
+        // "This environment cannot encode" must not be stored as "this image has no placeholder", or
+        // images would stay without one after WebP support is installed.
+        $this->expectException(LqipUnavailable::class);
+
+        (new ThumbHashGenerator(new PlaceholderRaster(), new WebpPlaceholder(supported: false)))
+            ->generate($this->fixtureFile('source-4000.jpg'));
     }
 
     public function testReturnsNullForImageWithTransparency(): void
     {
         // A placeholder painted behind the sharp image would shine through the image's transparent
         // pixels, so transparent sources must get no placeholder.
-        $uri = (new ThumbHashGenerator(new PlaceholderRaster()))
+        $uri = (new ThumbHashGenerator(new PlaceholderRaster(), new WebpPlaceholder()))
             ->generate($this->fixtureFile('transparent.png'));
 
         self::assertNull($uri);
@@ -71,7 +82,7 @@ final class ThumbHashGeneratorTest extends FunctionalTestCase
     public function testProducesPlaceholderForFormatGdCannotDecode(): void
     {
         self::assertNotNull(
-            (new ThumbHashGenerator(new PlaceholderRaster()))->generate($this->fixtureFile('warm.tif'))
+            (new ThumbHashGenerator(new PlaceholderRaster(), new WebpPlaceholder()))->generate($this->fixtureFile('warm.tif'))
         );
     }
 }

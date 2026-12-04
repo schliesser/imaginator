@@ -9,16 +9,25 @@ use TYPO3\CMS\Core\Resource\FileInterface;
 
 /**
  * Default placeholder: a ~25-byte ThumbHash decoded server-side to a small blurred preview and
- * inlined as a data-URI. Rendered as a cover background behind the sharp image.
+ * inlined as a compact WebP data URI ({@see WebpPlaceholder}). Rendered as a cover background behind
+ * the sharp image. Requires GD with WebP support; without it there is no placeholder (and a
+ * warning in the log), but nothing is stored, so placeholders appear once WebP is available.
  */
 final class ThumbHashGenerator implements LqipGeneratorInterface
 {
     public function __construct(
         private readonly PlaceholderRaster $raster,
+        private readonly WebpPlaceholder $webp,
     ) {}
 
     public function generate(FileInterface $file): ?string
     {
+        // Checked first: without WebP there is no placeholder, so the image is not even decoded.
+        if (!$this->webp->isSupported()) {
+            // Not stored as "no placeholder": once WebP support is installed, placeholders appear.
+            throw new LqipUnavailable('imaginator: the "thumbhash" placeholder needs PHP GD with WebP support', 1764835202);
+        }
+
         $image = $this->raster->load($file);
         if ($image === null) {
             return null;
@@ -37,6 +46,9 @@ final class ThumbHashGenerator implements LqipGeneratorInterface
             }
         }
 
-        return Thumbhash::toDataURL(Thumbhash::RGBAToHash($width, $height, $rgba));
+        $preview = Thumbhash::hashToRGBA(Thumbhash::RGBAToHash($width, $height, $rgba));
+
+        // The library returns its decoded size and channels as floats.
+        return $this->webp->encode((int) round($preview['w']), (int) round($preview['h']), $preview['rgba']);
     }
 }

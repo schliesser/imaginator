@@ -99,6 +99,11 @@ Settings
     Low-quality image placeholder. One of ``thumbhash``, ``dominant-color`` or
     ``none``. See :ref:`configuration-csp`.
 
+    *   ``thumbhash``: a blurred preview, inlined as a ~200 byte WebP data URI.
+        Requires PHP GD with WebP support; without it, images get no placeholder
+        and a warning is logged (there is no fallback to a larger format).
+    *   ``dominant-color``: a solid background color (needs PHP GD).
+
     The placeholder is computed once per file version and stored as a small
     processed file of the image (task type ``Imaginator.Lqip``, a ``.txt`` in
     ``_processed_``). It survives cache flushes and deployments, is regenerated

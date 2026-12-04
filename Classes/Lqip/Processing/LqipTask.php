@@ -18,7 +18,8 @@ use TYPO3\CMS\Core\Resource\Processing\AbstractTask;
 final class LqipTask extends AbstractTask
 {
     public const TYPE = 'Imaginator.Lqip';
-    public const VERSION = 1;
+    /** 2: ThumbHash as a ~200 byte WebP data URI instead of a ~5 KB PNG (#21). */
+    public const VERSION = 2;
 
     public function getType(): string
     {

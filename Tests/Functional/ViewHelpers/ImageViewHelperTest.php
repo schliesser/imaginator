@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Schliesser\Imaginator\Tests\Functional\ViewHelpers;
 
+use Schliesser\Imaginator\Lqip\Processing\LqipTask;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -426,7 +427,7 @@ final class ImageViewHelperTest extends FunctionalTestCase
             . ' aspectRatio="16:9" alt="A hero"/></html>'
         );
 
-        $cached = $this->get(CacheManager::class)->getCache('imaginator_lqip')->get('thumbhash_' . $sha1);
+        $cached = $this->get(CacheManager::class)->getCache('imaginator_lqip')->get('thumbhash-v' . LqipTask::VERSION . '_' . $sha1);
         self::assertIsString($cached);
         self::assertStringStartsWith('data:image/', $cached);
     }
@@ -437,7 +438,7 @@ final class ImageViewHelperTest extends FunctionalTestCase
         $fileUid = $this->importFixture();
         $sha1 = GeneralUtility::makeInstance(ResourceFactory::class)->getFileObject($fileUid)->getSha1();
         $this->get(CacheManager::class)->getCache('imaginator_lqip')
-            ->set('thumbhash_' . $sha1, 'data:image/png;base64,U0VFREVE');
+            ->set('thumbhash-v' . LqipTask::VERSION . '_' . $sha1, 'data:image/png;base64,U0VFREVE');
 
         $this->render(
             '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'

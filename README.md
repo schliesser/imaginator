@@ -32,6 +32,8 @@ JavaScript is never required for sharpness — it's only a polyfill for Safari <
 - A working image processor (GraphicsMagick or ImageMagick — TYPO3's standard `GFX` settings) for
   local processing; alternatively an external processor (e.g. imgproxy)
 - A non-empty `encryptionKey` (standard on every TYPO3 install — see *Signing* below)
+- PHP GD with WebP support for the default `thumbhash` placeholder (without it, images get no
+  placeholder and a warning is logged; `dominant-color` needs GD only)
 
 ## Installation
 

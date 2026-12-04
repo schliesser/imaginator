@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Schliesser\Imaginator\Lqip;
 
+use Schliesser\Imaginator\Lqip\Processing\LqipTask;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Locking\LockFactory;
@@ -26,10 +27,11 @@ final class LqipGeneratorFactory
     public function get(string $kind): LqipGeneratorInterface
     {
         return match ($kind) {
+            // The cache key carries the stored format version, so a format change never serves old values.
             'thumbhash', 'dominant-color' => new CachingLqipGenerator(
                 new ProcessedLqipGenerator($kind, $this->lockFactory),
                 $this->cache,
-                $kind,
+                $kind . '-v' . LqipTask::VERSION,
                 $this->logger,
             ),
             default => $this->null,
