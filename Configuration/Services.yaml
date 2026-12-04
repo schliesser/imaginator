@@ -41,5 +41,6 @@ services:
     arguments: ['imaginator_lqip']
 
   Schliesser\Imaginator\Lqip\LqipGeneratorFactory:
+    public: true # also fetched by Build/Scripts/lqip-benchmark.php
     arguments:
       $cache: '@cache.imaginator_lqip'
