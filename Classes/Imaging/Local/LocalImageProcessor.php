@@ -62,21 +62,28 @@ final readonly class LocalImageProcessor implements ImageProcessorInterface
      * typo3temp file name, so two requests processing the same cold variant at once (a priority
      * image's preload and its <img>, or parallel visitors) trip over each other's half-written file
      * and one of them falls back to the original image. With the lock, the second request waits and
-     * then finds the finished derivative.
+     * then finds the finished derivative. A warm variant (local:sync asks for every rung on every
+     * render) is returned straight from the probe, without a lock.
      */
     public function materialize(ImageVariant $variant): ProcessedImage
     {
         [$original, $instructions] = $this->processingPlan($variant);
-        // Keyed by what TYPO3 processes (original + instructions), not by the variant: references to
-        // one image with the same crop render the very same derivative and must share the lock.
-        $lock = $this->lockFactory->createLocker('imaginator-' . sha1($original->getStorage()->getUid() . ':' . $original->getIdentifier() . '|' . json_encode(
-            array_map(static fn(mixed $value): mixed => $value instanceof Area ? $value->asArray() : $value, $instructions),
-        )));
-        $lock->acquire();
-        try {
-            $processed = $this->imageService->applyProcessingInstructions($original, $instructions);
-        } finally {
-            $lock->release();
+        $processed = $this->existingDerivative($original, $instructions);
+        if ($processed === null) {
+            // Keyed by what TYPO3 processes (original + instructions), not by the variant: references
+            // to one image with the same crop render the very same derivative and must share the lock.
+            $lock = $this->lockFactory->createLocker('imaginator-' . sha1($original->getStorage()->getUid() . ':' . $original->getIdentifier() . '|' . json_encode(
+                array_map(static fn(mixed $value): mixed => $value instanceof Area ? $value->asArray() : $value, $instructions),
+            )));
+            $lock->acquire();
+            try {
+                // Finds the derivative a concurrent request finished while this one waited.
+                $processed = $this->imageService->applyProcessingInstructions($original, $instructions);
+            } finally {
+                $lock->release();
+                // One lock file per variant would otherwise pile up in var/lock forever.
+                $lock->destroy();
+            }
         }
 
         return $this->toProcessedImage($processed, $variant);
@@ -84,13 +91,23 @@ final readonly class LocalImageProcessor implements ImageProcessorInterface
 
     /**
      * Read-only: returns the static processed-file URL when the derivative already exists, else null.
-     * Never triggers processing — {@see ProcessedFileRepository::findOneByOriginalFileAndTaskTypeAndConfiguration()}
-     * only queries `sys_file_processedfile` (by the configuration checksum), so a cold variant falls
-     * back to the signed endpoint.
      */
     private function existingPublicUrl(ImageVariant $variant): ?string
     {
-        [$original, $instructions] = $this->processingPlan($variant);
+        $processed = $this->existingDerivative(...$this->processingPlan($variant));
+
+        return $processed !== null ? $this->toRootRelativeUrl($this->imageService->getImageUri($processed)) : null;
+    }
+
+    /**
+     * The up-to-date derivative, or null while it is cold. Never triggers processing —
+     * {@see ProcessedFileRepository::findOneByOriginalFileAndTaskTypeAndConfiguration()} only queries
+     * `sys_file_processedfile` (by the configuration checksum).
+     *
+     * @param array<string, mixed> $instructions
+     */
+    private function existingDerivative(FileInterface $original, array $instructions): ?ProcessedFile
+    {
         if (!$original instanceof File) {
             return null;
         }
@@ -100,11 +117,8 @@ final readonly class LocalImageProcessor implements ImageProcessorInterface
             ProcessedFile::CONTEXT_IMAGECROPSCALEMASK,
             $instructions,
         );
-        if (!$processed->isProcessed() || !$processed->exists()) {
-            return null;
-        }
 
-        return $this->toRootRelativeUrl($this->imageService->getImageUri($processed));
+        return $processed->isProcessed() && $processed->exists() ? $processed : null;
     }
 
     /**

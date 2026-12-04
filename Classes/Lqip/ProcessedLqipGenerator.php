@@ -35,6 +35,8 @@ final class ProcessedLqipGenerator implements LqipGeneratorInterface
             $processed = $file->process(LqipTask::TYPE, ['kind' => $this->kind, 'version' => LqipTask::VERSION]);
         } finally {
             $lock->release();
+            // One lock file per image would otherwise pile up in var/lock forever.
+            $lock->destroy();
         }
         if ($processed->usesOriginalFile() || !$processed->isProcessed()) {
             throw new LqipUnavailable('imaginator: the placeholder of file ' . $file->getUid() . ' could not be generated', 1764835201);

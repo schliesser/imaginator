@@ -105,7 +105,10 @@ final class LocalImageProcessorTest extends FunctionalTestCase
                         return true;
                     }
 
-                    public function destroy(): void {}
+                    public function destroy(): void
+                    {
+                        $this->log->append('destroy');
+                    }
 
                     public function isAcquired(): bool
                     {
@@ -138,9 +141,17 @@ final class LocalImageProcessorTest extends FunctionalTestCase
                 'create imaginator-' . sha1($original->getStorage()->getUid() . ':' . $original->getIdentifier() . '|' . json_encode($instructions)),
                 'acquire',
                 'release',
+                // The lock file goes with the lock: one per variant would otherwise pile up in var/lock.
+                'destroy',
             ],
             $locks->events->getArrayCopy(),
         );
+
+        // Warm: the derivative exists, so materialize() returns it without taking a lock (local:sync
+        // calls this for every rung on every render).
+        $locks->events->exchangeArray([]);
+        $processor->materialize($variant);
+        self::assertSame([], $locks->events->getArrayCopy());
     }
 
     public function testIsNotOffloaded(): void
