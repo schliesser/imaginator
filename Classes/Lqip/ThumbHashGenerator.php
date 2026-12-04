@@ -24,7 +24,8 @@ final class ThumbHashGenerator implements LqipGeneratorInterface
     {
         // Checked first: without WebP there is no placeholder, so the image is not even decoded.
         if (!$this->webp->isSupported()) {
-            // Not stored as "no placeholder": once WebP support is installed, placeholders appear.
+            // Not stored as "no placeholder": once WebP support is installed, placeholders appear
+            // (within the hour a failure is held, or at once after a cache flush).
             throw new LqipUnavailable('imaginator: the "thumbhash" placeholder needs PHP GD with WebP support', 1764835202);
         }
 

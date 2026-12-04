@@ -114,6 +114,11 @@ Settings
     ``typo3 cleanup:localprocessedfiles`` removes placeholders like every
     other derivative; they are regenerated on the next view.
 
+    If a placeholder cannot be generated (image processing failed, no WebP
+    support, the processing folder is not writable), nothing is stored: the
+    image renders without one, and generation is retried after about an hour,
+    or at once after a cache flush.
+
     *   Images with transparent pixels get no placeholder, since it would shine
         through them. Detection runs on a 100 px derivative, so tiny transparent
         details of a large image (thin rounded screenshot corners) can be

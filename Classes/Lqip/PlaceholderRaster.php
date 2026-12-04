@@ -13,7 +13,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Loads the small (≤100 px) GD raster the placeholder generators work on — or null when the source
- * gets no placeholder (undecodable, or transparent: a placeholder behind it would shine through).
+ * gets no placeholder (transparent: a placeholder behind it would shine through). A source that
+ * cannot be rastered right now throws {@see LqipUnavailable}, so the failure is retried later instead
+ * of being stored as "no placeholder".
  *
  * The raster is decoded from a 100 px PNG derivative produced by TYPO3's own image processing, never
  * from the full-size original: a 24 MP JPEG costs ~100 ms and ~100 MB to decode in GD, while the
@@ -39,16 +41,21 @@ final class PlaceholderRaster
     /** ~16.8 MP, i.e. ~64 MB of GD true-color memory for a direct decode of the original. */
     private const MAX_DIRECT_DECODE_PIXELS = 4096 * 4096;
 
+    /**
+     * @return \GdImage|null null only for a transparent source: that is an answer ("no placeholder")
+     * @throws LqipUnavailable when no raster can be had right now (processing failed, the original is
+     *                         over the decode budget or undecodable): not an answer, so not stored
+     */
     public function load(FileInterface $file): ?\GdImage
     {
         $contents = $this->derivativeContents($file) ?? $this->originalContentsWithinBudget($file);
         if ($contents === null) {
-            return null;
+            throw new LqipUnavailable('imaginator: no raster for the placeholder of file ' . $file->getIdentifier() . ' (processing failed, and the original is empty, not an image or over the decode budget)', 1764835205);
         }
 
         $image = @imagecreatefromstring($contents);
         if ($image === false) {
-            return null;
+            throw new LqipUnavailable('imaginator: the placeholder raster of file ' . $file->getIdentifier() . ' could not be decoded', 1764835206);
         }
 
         $raster = $this->downscale($image);

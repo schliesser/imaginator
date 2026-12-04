@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Schliesser\Imaginator\Tests\Functional\Lqip;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Schliesser\Imaginator\Lqip\LqipUnavailable;
 use Schliesser\Imaginator\Lqip\PlaceholderRaster;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -130,7 +131,20 @@ final class PlaceholderRasterWithoutProcessingTest extends FunctionalTestCase
         $file = $storage->getFile('bomb.png');
         self::assertInstanceOf(File::class, $file);
 
-        self::assertNull(GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file));
+        // Not "no placeholder": with a working processor (GFX enabled later) it would get one.
+        $this->expectException(LqipUnavailable::class);
+        GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file);
+    }
+
+    public function testFailsForAnUndecodableSource(): void
+    {
+        $storage = $this->storage();
+        file_put_contents($this->instancePath . '/fileadmin/broken.jpg', "\xFF\xD8\xFF" . str_repeat('x', 64));
+        $file = $storage->getFile('broken.jpg');
+        self::assertInstanceOf(File::class, $file);
+
+        $this->expectException(LqipUnavailable::class);
+        GeneralUtility::makeInstance(PlaceholderRaster::class)->load($file);
     }
 
     /** A PNG header declaring the given dimensions — what a decompression bomb looks like to a decoder. */

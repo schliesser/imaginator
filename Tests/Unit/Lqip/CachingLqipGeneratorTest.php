@@ -57,10 +57,11 @@ final class CachingLqipGeneratorTest extends TestCase
         self::assertSame(1, $inner->calls);
     }
 
-    public function testDoesNotCacheAFailedGeneration(): void
+    public function testRetriesAFailedGenerationAfterAboutAnHour(): void
     {
-        // A failure (processing error, no WebP support, a concurrent request deleting the intermediate)
-        // is no answer: caching it would hide the placeholder until the system cache is flushed.
+        // A failure (processing error, no WebP support, a read-only processing folder) is no answer, so
+        // it is not kept for good; but retrying it on every render would redo the expensive part for
+        // every image, so it is held for an hour (±10 %, so one page's entries don't expire together).
         $inner = new class implements LqipGeneratorInterface {
             public int $calls = 0;
 
@@ -70,11 +71,44 @@ final class CachingLqipGeneratorTest extends TestCase
                 throw new LqipUnavailable('processing failed', 1764835200);
             }
         };
-        $generator = new CachingLqipGenerator($inner, $this->inMemoryCache(), 'thumbhash');
+        $now = 1_000_000;
+        $generator = new CachingLqipGenerator($inner, $this->inMemoryCache(), 'thumbhash', null, static function () use (&$now): int {
+            return $now;
+        });
 
         self::assertNull($generator->generate($this->file(self::SHA1_A)));
         self::assertNull($generator->generate($this->file(self::SHA1_A)));
-        self::assertSame(2, $inner->calls, 'retried, not cached');
+        $now += 3240 - 1;
+        self::assertNull($generator->generate($this->file(self::SHA1_A)));
+        self::assertSame(1, $inner->calls, 'held, not retried on every render');
+
+        $now = 1_000_000 + 3960 + 1;
+        self::assertNull($generator->generate($this->file(self::SHA1_A)));
+        self::assertSame(2, $inner->calls, 'retried once the hour is over');
+    }
+
+    public function testAPlaceholderReplacesAnExpiredFailure(): void
+    {
+        $now = 1_000_000;
+        $cache = $this->inMemoryCache();
+        $failing = new class implements LqipGeneratorInterface {
+            public function generate(FileInterface $file): ?string
+            {
+                throw new LqipUnavailable('processing failed', 1764835200);
+            }
+        };
+        $clock = static function () use (&$now): int {
+            return $now;
+        };
+        (new CachingLqipGenerator($failing, $cache, 'thumbhash', null, $clock))->generate($this->file(self::SHA1_A));
+
+        $now += 3960 + 1;
+        $inner = $this->countingGenerator('data:image/webp;base64,AAAA');
+        $generator = new CachingLqipGenerator($inner, $cache, 'thumbhash', null, $clock);
+
+        self::assertSame('data:image/webp;base64,AAAA', $generator->generate($this->file(self::SHA1_A)));
+        self::assertSame('data:image/webp;base64,AAAA', $generator->generate($this->file(self::SHA1_A)));
+        self::assertSame(1, $inner->calls);
     }
 
     public function testLogsAnUnavailablePlaceholderAtDebugLevel(): void
