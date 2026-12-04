@@ -53,6 +53,10 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  * keys are configured breakpoint aliases or literal min-widths in px::
  *
  *    <i:image src="fileadmin/demo/banner.jpg" aspectRatio="{xs: '16:9', lg: '600px'}" alt="Art-directed banner" />
+ *
+ * A FileReference's ``tx_imaginator_priority`` field (Auto/Yes/No, editable per usage in the
+ * backend) overrides the ``priority`` argument above: ``auto`` leaves the template's value
+ * untouched, ``yes``/``no`` always win, regardless of what the template passed.
  */
 final class ImageViewHelper extends AbstractViewHelper
 {
@@ -87,7 +91,7 @@ final class ImageViewHelper extends AbstractViewHelper
         $this->registerArgument('alt', 'string', 'Alternative text', false, '');
         $this->registerArgument('title', 'string', 'Title attribute', false, null);
         $this->registerArgument('class', 'string', 'CSS class', false, null);
-        $this->registerArgument('priority', 'bool', 'LCP image: eager + fetchpriority=high', false, false);
+        $this->registerArgument('priority', 'bool', 'LCP image: eager + fetchpriority=high. May be overridden per usage by the FileReference\'s tx_imaginator_priority field', false, false);
     }
 
     public function render(): string
@@ -107,6 +111,7 @@ final class ImageViewHelper extends AbstractViewHelper
         $original = $isReference ? $file->getOriginalFile() : $file;
         $cropVariant = (string) $this->arguments['cropVariant'];
         $settings = $this->settingsFactory->create();
+        $priority = $this->resolvePriority($isReference, $file);
 
         // Vector/animated formats (svg, ai, eps, gif by default) carry no meaningful width ladder and must
         // not be transcoded: serve the original file verbatim as a plain <img>.
@@ -115,7 +120,7 @@ final class ImageViewHelper extends AbstractViewHelper
                 (string) $original->getPublicUrl(),
                 (string) $this->arguments['alt'],
                 $this->arguments['class'] !== null ? (string) $this->arguments['class'] : null,
-                (bool) $this->arguments['priority'],
+                $priority,
                 $this->arguments['title'] !== null ? (string) $this->arguments['title'] : null,
             );
         }
@@ -131,7 +136,7 @@ final class ImageViewHelper extends AbstractViewHelper
         $breakpoints = $this->dprTierExpander->expand(
             $this->breakpoints($this->arguments['aspectRatio'], $settings->breakpoints, $sourceWidth, $sourceHeight),
             $settings->dprCap,
-            (bool) $this->arguments['priority'],
+            $priority,
         );
 
         $request = new ImageRenderRequest(
@@ -145,7 +150,7 @@ final class ImageViewHelper extends AbstractViewHelper
             quality: $settings->qualities[$settings->format] ?? 80,
             alt: (string) $this->arguments['alt'],
             class: $this->arguments['class'] !== null ? (string) $this->arguments['class'] : null,
-            priority: (bool) $this->arguments['priority'],
+            priority: $priority,
             // Editors can switch the placeholder off per file (metadata, all languages). Checked before
             // any placeholder lookup; the metadata itself is already loaded by the crop resolution.
             lqipClass: $original->getProperty('imaginator_lqip_disabled')
@@ -226,6 +231,22 @@ final class ImageViewHelper extends AbstractViewHelper
             ['async' => 'async'],
             ['priority' => true] + $cspOption,
         );
+    }
+
+    /**
+     * The `priority` argument is the template's default; a FileReference's `tx_imaginator_priority`
+     * field lets an editor override it per usage. `auto` (or no reference) leaves the template's
+     * value untouched; `yes`/`no` always win over it, regardless of what the template passed.
+     */
+    private function resolvePriority(bool $isReference, File|FileReference $file): bool
+    {
+        $override = $isReference ? (string) $file->getProperty('tx_imaginator_priority') : 'auto';
+
+        return match ($override) {
+            'yes' => true,
+            'no' => false,
+            default => (bool) $this->arguments['priority'],
+        };
     }
 
     /**

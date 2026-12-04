@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
-  <file source-language="en" target-language="cs" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-07-18T00:00:00Z" product-name="imaginator">
+  <file source-language="en" target-language="cs" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-12-04T00:00:00Z" product-name="imaginator">
     <header/>
     <body>
       <trans-unit id="tt_content.aspect_ratio" resname="tt_content.aspect_ratio" approved="yes">
@@ -10,6 +10,26 @@
       <trans-unit id="tt_content.aspect_ratio.description" resname="tt_content.aspect_ratio.description" approved="yes">
         <source>Per-breakpoint aspect ratios applied to all images in this element. Empty = original / crop ratio.</source>
         <target>Poměry stran pro jednotlivé breakpointy, použité na všechny obrázky v tomto prvku. Prázdné = původní poměr / poměr ořezu.</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority" resname="sys_file_reference.tx_imaginator_priority" approved="yes">
+        <source>LCP priority</source>
+        <target>Priorita LCP</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.description" resname="sys_file_reference.tx_imaginator_priority.description" approved="yes">
+        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
+        <target>Přepíše argument priority (LCP) ze šablony pro tento obrázek. „Automaticky“ hodnotu šablony nezmění; „Ano“ a „Ne“ mají vždy přednost.</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.auto" resname="sys_file_reference.tx_imaginator_priority.auto" approved="yes">
+        <source>Auto (use template default)</source>
+        <target>Automaticky (použít hodnotu šablony)</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.yes" resname="sys_file_reference.tx_imaginator_priority.yes" approved="yes">
+        <source>Yes</source>
+        <target>Ano</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.no" resname="sys_file_reference.tx_imaginator_priority.no" approved="yes">
+        <source>No</source>
+        <target>Ne</target>
       </trans-unit>
     </body>
   </file>

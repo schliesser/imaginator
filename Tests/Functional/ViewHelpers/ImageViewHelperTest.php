@@ -6,6 +6,7 @@ namespace Schliesser\Imaginator\Tests\Functional\ViewHelpers;
 
 use Schliesser\Imaginator\Lqip\Processing\LqipTask;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Page\AssetCollector;
@@ -65,6 +66,31 @@ final class ImageViewHelperTest extends FunctionalTestCase
         self::assertInstanceOf(File::class, $file);
 
         return $file->getUid();
+    }
+
+    /**
+     * Imports the fixture and wraps it in a `sys_file_reference` row so the ViewHelper's
+     * reference-only `tx_imaginator_priority` override is reachable (`src` + `treatIdAsReference`).
+     * `$priorityOverride` of `null` omits the column from the INSERT, exercising the DB-level
+     * `DEFAULT 'auto'` rather than an explicit value.
+     */
+    private function importReferenceFixture(?string $priorityOverride): int
+    {
+        $fileUid = $this->importFixture();
+        $row = [
+            'pid' => 0,
+            'uid_local' => $fileUid,
+            'uid_foreign' => 1,
+            'tablenames' => 'tt_content',
+            'fieldname' => 'image',
+        ];
+        if ($priorityOverride !== null) {
+            $row['tx_imaginator_priority'] = $priorityOverride;
+        }
+        $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('sys_file_reference');
+        $connection->insert('sys_file_reference', $row);
+
+        return (int) $connection->lastInsertId();
     }
 
     /**
@@ -449,5 +475,79 @@ final class ImageViewHelperTest extends FunctionalTestCase
         $styles = GeneralUtility::makeInstance(AssetCollector::class)->getInlineStyleSheets();
         $rules = implode("\n", array_column($styles, 'source'));
         self::assertStringContainsString('url(data:image/png;base64,U0VFREVE)', $rules);
+    }
+
+    public function testFileReferencePriorityYesOverridesAFalseTemplateDefault(): void
+    {
+        $referenceUid = $this->importReferenceFixture('yes');
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $referenceUid . '"'
+            . ' treatIdAsReference="1" aspectRatio="16:9" alt="A hero"/></html>'
+        );
+
+        self::assertStringContainsString('fetchpriority="high"', $output);
+        self::assertStringContainsString('loading="eager"', $output);
+    }
+
+    public function testFileReferencePriorityNoOverridesATrueTemplateDefault(): void
+    {
+        $referenceUid = $this->importReferenceFixture('no');
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $referenceUid . '"'
+            . ' treatIdAsReference="1" aspectRatio="16:9" alt="A hero" priority="1"/></html>'
+        );
+
+        self::assertStringNotContainsString('fetchpriority="high"', $output);
+        self::assertStringContainsString('loading="lazy"', $output);
+    }
+
+    public function testFileReferencePriorityAutoLeavesTheTemplateDefaultUntouched(): void
+    {
+        $referenceUid = $this->importReferenceFixture('auto');
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $referenceUid . '"'
+            . ' treatIdAsReference="1" aspectRatio="16:9" alt="A hero" priority="1"/></html>'
+        );
+
+        self::assertStringContainsString('fetchpriority="high"', $output);
+        self::assertStringContainsString('loading="eager"', $output);
+    }
+
+    public function testFileReferenceWithoutAnExplicitPriorityColumnBehavesLikeAuto(): void
+    {
+        // No `tx_imaginator_priority` in the INSERT: the column's own `DEFAULT 'auto'` applies,
+        // which must behave identically to an explicit `auto`.
+        $referenceUid = $this->importReferenceFixture(null);
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $referenceUid . '"'
+            . ' treatIdAsReference="1" aspectRatio="16:9" alt="A hero"/></html>'
+        );
+
+        self::assertStringNotContainsString('fetchpriority="high"', $output);
+        self::assertStringContainsString('loading="lazy"', $output);
+    }
+
+    public function testPlainFileWithoutAReferenceAlwaysUsesTheTemplateValue(): void
+    {
+        // src given as a plain file UID (no sys_file_reference row to read) has nothing to
+        // override from, so the template's own priority argument always applies.
+        $fileUid = $this->importFixture();
+
+        $output = $this->render(
+            '<html xmlns:i="http://typo3.org/ns/Schliesser/Imaginator/ViewHelpers"'
+            . ' data-namespace-typo3-fluid="true"><i:image src="' . $fileUid . '"'
+            . ' aspectRatio="16:9" alt="A hero" priority="1"/></html>'
+        );
+
+        self::assertStringContainsString('fetchpriority="high"', $output);
+        self::assertStringContainsString('loading="eager"', $output);
     }
 }

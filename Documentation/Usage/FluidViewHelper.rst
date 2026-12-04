@@ -96,7 +96,9 @@ Arguments
     *   -   ``priority``
         -   bool
         -   ``false``
-        -   Mark as the LCP image (see :ref:`usage-priority`).
+        -   Mark as the LCP image (see :ref:`usage-priority`). May be
+            overridden per usage by the FileReference's :guilabel:`LCP priority`
+            field (see :ref:`usage-priority-override`).
 
 :html:`width` and :html:`height` are always emitted from the largest rung, so
 there is zero layout shift.
@@ -151,3 +153,30 @@ and *fetchpriority should be applied* audits.
 
 ..  important::
     Use :html:`priority="1"` on the single most important above-the-fold image.
+
+..  _usage-priority-override:
+
+Per-usage override
+-------------------
+
+The :html:`priority` argument above is the **template's** default — the same
+partial is typically reused for every image in a list of content elements, so
+it cannot know which instance ends up first on a given page. A FileReference
+carries its own :guilabel:`LCP priority` field (:guilabel:`Auto` / :guilabel:`Yes`
+/ :guilabel:`No`, in the image overlay palette next to :guilabel:`Crop`) so an
+editor can flag the actual LCP image per page without touching the template:
+
+*   :guilabel:`Auto` (default): the template's :html:`priority` argument is
+    used unchanged.
+*   :guilabel:`Yes` / :guilabel:`No`: always wins, regardless of what the
+    template passed.
+
+The field lives on :sql:`sys_file_reference` — the per-usage row, not the file
+— so the same image can be the priority image in one placement and a lazy
+below-the-fold image in another, and a multi-image field (e.g. a gallery) can
+flag exactly one of its images without ambiguity.
+
+..  note::
+    The override only applies to the ``image``/FileReference call form. A
+    ``src``-only call (plain file UID or path) has no reference row to read,
+    so the template's :html:`priority` argument is always used as-is.

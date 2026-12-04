@@ -51,6 +51,25 @@ final class TcaRegistrationTest extends FunctionalTestCase
         self::assertStringContainsString('aspect_ratio', $showitem);
     }
 
+    public function testPriorityOverrideColumnIsRegisteredWithAutoYesNoItems(): void
+    {
+        $config = $GLOBALS['TCA']['sys_file_reference']['columns']['tx_imaginator_priority']['config'] ?? null;
+        self::assertIsArray($config);
+        self::assertSame('select', $config['type']);
+        self::assertSame('selectSingle', $config['renderType']);
+        self::assertSame('auto', $config['default']);
+        self::assertSame(['auto', 'yes', 'no'], array_column($config['items'], 'value'));
+    }
+
+    public function testPriorityOverrideFieldIsAddedToTheImageOverlayPalette(): void
+    {
+        // Rides the core palette used only for FileType::IMAGE references, so the field never shows
+        // up on audio/video/document references where LCP priority is meaningless.
+        $showitem = $GLOBALS['TCA']['sys_file_reference']['palettes']['imageoverlayPalette']['showitem'] ?? '';
+        self::assertIsString($showitem);
+        self::assertStringContainsString('tx_imaginator_priority', $showitem);
+    }
+
     public function testDefaultCropVariantOffersAFocusAreaWithCoreAspectRatios(): void
     {
         // The feature toggle defaults on, so a real boot must register the focus area on the default

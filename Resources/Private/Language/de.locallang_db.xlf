@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
-  <file source-language="en" target-language="de" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-07-18T00:00:00Z" product-name="imaginator">
+  <file source-language="en" target-language="de" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-12-04T00:00:00Z" product-name="imaginator">
     <header/>
     <body>
       <trans-unit id="tt_content.aspect_ratio" resname="tt_content.aspect_ratio" approved="yes">
@@ -18,6 +18,26 @@
       <trans-unit id="sys_file_metadata.imaginator_lqip_disabled.description" resname="sys_file_metadata.imaginator_lqip_disabled.description" approved="yes">
         <source>Show no blurred preview or background color while this image loads, e.g. for images with small transparent areas.</source>
         <target>Keine unscharfe Vorschau und keine Hintergrundfarbe anzeigen, während dieses Bild lädt, z. B. bei Bildern mit kleinen transparenten Bereichen.</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority" resname="sys_file_reference.tx_imaginator_priority" approved="yes">
+        <source>LCP priority</source>
+        <target>LCP-Priorität</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.description" resname="sys_file_reference.tx_imaginator_priority.description" approved="yes">
+        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
+        <target>Überschreibt die priority-Einstellung (LCP) des Templates für dieses Bild. „Automatisch“ lässt den Template-Wert unverändert; „Ja“ und „Nein“ setzen sich immer durch.</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.auto" resname="sys_file_reference.tx_imaginator_priority.auto" approved="yes">
+        <source>Auto (use template default)</source>
+        <target>Automatisch (Template-Vorgabe verwenden)</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.yes" resname="sys_file_reference.tx_imaginator_priority.yes" approved="yes">
+        <source>Yes</source>
+        <target>Ja</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.no" resname="sys_file_reference.tx_imaginator_priority.no" approved="yes">
+        <source>No</source>
+        <target>Nein</target>
       </trans-unit>
     </body>
   </file>

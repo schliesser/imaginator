@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
-  <file source-language="en" target-language="pl" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-07-18T00:00:00Z" product-name="imaginator">
+  <file source-language="en" target-language="pl" datatype="plaintext" original="EXT:imaginator/Resources/Private/Language/locallang_db.xlf" date="2026-12-04T00:00:00Z" product-name="imaginator">
     <header/>
     <body>
       <trans-unit id="tt_content.aspect_ratio" resname="tt_content.aspect_ratio" approved="yes">
@@ -10,6 +10,26 @@
       <trans-unit id="tt_content.aspect_ratio.description" resname="tt_content.aspect_ratio.description" approved="yes">
         <source>Per-breakpoint aspect ratios applied to all images in this element. Empty = original / crop ratio.</source>
         <target>Proporcje obrazu dla poszczególnych breakpointów, stosowane do wszystkich obrazów w tym elemencie. Puste = proporcje oryginalne / kadrowania.</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority" resname="sys_file_reference.tx_imaginator_priority" approved="yes">
+        <source>LCP priority</source>
+        <target>Priorytet LCP</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.description" resname="sys_file_reference.tx_imaginator_priority.description" approved="yes">
+        <source>Overrides the template's priority (LCP) argument for this image. "Auto" leaves the template's value untouched; "Yes" and "No" always win over it.</source>
+        <target>Nadpisuje argument priority (LCP) z szablonu dla tego obrazu. „Automatycznie” nie zmienia wartości z szablonu; „Tak” i „Nie” zawsze mają pierwszeństwo.</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.auto" resname="sys_file_reference.tx_imaginator_priority.auto" approved="yes">
+        <source>Auto (use template default)</source>
+        <target>Automatycznie (użyj wartości z szablonu)</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.yes" resname="sys_file_reference.tx_imaginator_priority.yes" approved="yes">
+        <source>Yes</source>
+        <target>Tak</target>
+      </trans-unit>
+      <trans-unit id="sys_file_reference.tx_imaginator_priority.no" resname="sys_file_reference.tx_imaginator_priority.no" approved="yes">
+        <source>No</source>
+        <target>Nie</target>
       </trans-unit>
     </body>
   </file>
