@@ -1,0 +1,92 @@
+..  include:: /Includes.rst.txt
+
+..  _changelog-1-1:
+
+===========
+1.1 Changes
+===========
+
+..  _changelog-1-1-0:
+
+1.1.0
+=====
+
+Added
+-----
+
+*   **LCP priority toggle per image.** Editors can flag an image reference as
+    the page's priority (LCP) image. The template's :html:`priority="1"` always
+    wins: editors can add priority images, never demote one. See
+    :ref:`usage-priority-override`.
+*   **Disable the placeholder for an image.** A file metadata toggle switches
+    the :confval:`placeholder <conf-lqip>` off for one file, in every language,
+    e.g. for transparent details the automatic detection misses.
+*   **New setting** :confval:`dprCap <conf-dpr-cap>` (default ``3``): the
+    highest device pixel ratio served. Besides fixed-height tiers it now also
+    caps the width a :ref:`priority image <usage-priority>` picks on dense
+    screens, and each breakpoint tier's ladder stops at the first rung at or
+    above *next breakpoint × cap*, so no tier ships files wider than any of its
+    devices can use.
+
+Changed
+-------
+
+*   All backend fields of the extension are now **exclude fields**
+    (:php:`'exclude' => true`), so integrators can grant or withhold each one
+    per backend user group:
+
+    *   ``tt_content.aspect_ratio`` (:ref:`aspect-ratio field <editor>`)
+    *   ``sys_file_reference.imaginator_priority``
+        (:ref:`LCP priority toggle <usage-priority-override>`)
+    *   ``sys_file_metadata.imaginator_lqip_disabled``
+        (disable the :confval:`placeholder <conf-lqip>` for the image)
+
+*   **Placeholders are stored as processed files** (task type
+    ``Imaginator.Lqip``, a small ``.txt`` in ``_processed_``) instead of only
+    in the ``imaginator_lqip`` cache. They survive cache flushes and
+    deployments, so images are no longer decoded again after every flush.
+*   **The ThumbHash placeholder is inlined as a ~200 byte WebP** instead of a
+    4–6 KB PNG, which shrinks pages with many images considerably.
+*   Placeholder generation is faster: it works on a 100 px derivative and skips
+    the transparency scan for opaque formats.
+*   A placeholder that cannot be generated is no longer stored or retried on
+    every request; the image renders without one and generation is retried
+    after about an hour.
+
+Deprecated
+----------
+
+*   ``fixedHeightDprCap`` is replaced by :confval:`dprCap <conf-dpr-cap>`.
+    When still set, it takes precedence and triggers a deprecation notice. It
+    will be removed in 2.0.
+
+Fixed
+-----
+
+*   Concurrent requests for the same not-yet-processed image (a priority
+    image's preload and its :html:`<img>`, or parallel visitors) no longer
+    collide: one could receive the full-size original instead, so the hero
+    image was downloaded twice.
+*   Processing no longer leaves one lock file per variant in ``var/lock``, and
+    already processed variants skip the lock entirely.
+*   Priority preload links are mutually exclusive: previously every matching
+    link was fetched, so a hero with breakpoint and DPR tiers could be
+    downloaded several times on a high-DPR desktop. Exactly one preload now
+    matches.
+
+Upgrade notes
+-------------
+
+..  important::
+    *   Run :guilabel:`Admin Tools > Maintenance > Analyze Database Structure`
+        (or ``typo3 extension:setup``) to add the new columns.
+    *   Non-admin editors no longer see the *Aspect ratios* field. Allow
+        ``tt_content:aspect_ratio`` under
+        :guilabel:`Access Lists > Allowed excludefields` in the relevant
+        backend user groups. Allow ``sys_file_reference:imaginator_priority``
+        and ``sys_file_metadata:imaginator_lqip_disabled`` there as well
+        wherever editors should use those new fields.
+    *   The ``thumbhash`` placeholder now needs PHP GD with WebP support.
+        Without it, images get no placeholder and a warning is logged.
+    *   Existing placeholders are regenerated once in the new format on the
+        next view of each image.
