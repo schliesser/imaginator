@@ -1,0 +1,70 @@
+..  include:: /Includes.rst.txt
+
+..  _changelog-1-0:
+
+===========
+1.0 Changes
+===========
+
+..  _changelog-1-0-2:
+
+1.0.2
+=====
+
+Changed
+-------
+
+*   Placeholders are cached per file version in the ``imaginator_lqip`` cache
+    (``system`` group) instead of being computed on every render, so routine
+    frontend cache flushes don't trigger decoding again.
+*   Placeholders are computed from a small processed derivative instead of the
+    full-size original (roughly 100 ms and 100 MB less per render for a large
+    JPEG). Formats GD cannot read, such as TIFF, now get a placeholder too.
+    Without image processing, originals are decoded directly up to ~16
+    megapixels only.
+
+Fixed
+-----
+
+*   Small transparent areas of large images, such as rounded screenshot
+    corners, are detected again, so no placeholder shines through them.
+
+..  _changelog-1-0-1:
+
+1.0.1
+=====
+
+Added
+-----
+
+*   Extension icon.
+
+Fixed
+-----
+
+*   The :html:`title` argument of :ref:`\<i:image\> <usage-viewhelper>` is
+    rendered on the :html:`<img>`, including for files served unprocessed
+    (`#14 <https://github.com/schliesser/imaginator/issues/14>`__).
+
+..  _changelog-1-0-0:
+
+1.0.0
+=====
+
+Initial release.
+
+*   The :ref:`\<i:image\> <usage-viewhelper>` ViewHelper renders a real
+    :html:`<picture>` / :html:`<img>` with a quantized width-ladder
+    :html:`srcset` and :html:`sizes="auto"`, with no :html:`sizes` or
+    breakpoints to write.
+*   :ref:`Aspect-ratio field <editor>` per content element and breakpoint,
+    honoring the image's crop and focus area.
+*   :ref:`Priority images <usage-priority>` with :html:`fetchpriority="high"`
+    and a preload link, and :ref:`fixed-height tiers <usage-fixed-height>`.
+*   :ref:`Processors <configuration-processors>`: ``local:async`` (signed
+    endpoint, default), ``local:sync`` and external imgproxy / imagor, plus
+    :ref:`custom processors <extend-custom-processor>`.
+*   Low-quality :confval:`placeholders <conf-lqip>` (ThumbHash or dominant
+    color).
+*   :ref:`Migration path <migrations-pictureino>` from EXT:pictureino without a
+    database migration.
