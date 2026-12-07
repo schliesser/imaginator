@@ -57,7 +57,7 @@
     "extra": {
         "typo3/cms": {
             "extension-key": "imaginator",
-            "version": "1.0.2",
+            "version": "1.1.0",
             "web-dir": ".Build/public",
             "Package": {
                 "providesPackages": {}
