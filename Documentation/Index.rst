@@ -95,6 +95,10 @@ imgproxy.
 
         Move an existing site from EXT:pictureino to Imaginator.
 
+    ..  card:: :ref:`Changelog <changelog>`
+
+        Notable changes per release, with upgrade notes.
+
 ..  toctree::
     :maxdepth: 2
     :titlesonly:
@@ -106,3 +110,4 @@ imgproxy.
     Usage/Index
     Extend/Index
     Migrations/Index
+    Changelog/Index

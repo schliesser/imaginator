@@ -7,6 +7,7 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 defined('TYPO3') or die();
 
 $GLOBALS['TCA']['tt_content']['columns']['aspect_ratio'] = [
+    'exclude' => true,
     'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:tt_content.aspect_ratio',
     'description' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:tt_content.aspect_ratio.description',
     'config' => [

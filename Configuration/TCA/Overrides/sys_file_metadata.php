@@ -12,6 +12,7 @@ defined('TYPO3') or die();
 // no regeneration.
 ExtensionManagementUtility::addTCAcolumns('sys_file_metadata', [
     'imaginator_lqip_disabled' => [
+        'exclude' => true,
         'label' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_metadata.imaginator_lqip_disabled',
         'description' => 'LLL:EXT:imaginator/Resources/Private/Language/locallang_db.xlf:sys_file_metadata.imaginator_lqip_disabled.description',
         'l10n_mode' => 'exclude',

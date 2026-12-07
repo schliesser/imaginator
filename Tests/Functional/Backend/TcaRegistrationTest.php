@@ -81,6 +81,24 @@ final class TcaRegistrationTest extends FunctionalTestCase
         self::assertStringContainsString('imaginator_priority', $showitem);
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function editorFacingColumns(): iterable
+    {
+        yield 'tt_content.aspect_ratio' => ['tt_content', 'aspect_ratio'];
+        yield 'sys_file_reference.imaginator_priority' => ['sys_file_reference', 'imaginator_priority'];
+        yield 'sys_file_metadata.imaginator_lqip_disabled' => ['sys_file_metadata', 'imaginator_lqip_disabled'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('editorFacingColumns')]
+    public function testEditorFacingColumnIsAnExcludeField(string $table, string $column): void
+    {
+        // exclude => true makes the field an "allowed excludefield" in backend group permissions, so
+        // integrators decide which editor groups may see/edit it (admins always can).
+        self::assertTrue($GLOBALS['TCA'][$table]['columns'][$column]['exclude'] ?? false);
+    }
+
     public function testDefaultCropVariantOffersAFocusAreaWithCoreAspectRatios(): void
     {
         // The feature toggle defaults on, so a real boot must register the focus area on the default
